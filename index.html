@@ -16,13 +16,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261226z9">
-<link rel="modulepreload" href="js/app.js?v=20261226z9">
-<link rel="modulepreload" href="js/i18n.js?v=20261226z9">
-<link rel="modulepreload" href="js/motion.js?v=20261226z9">
-<link rel="modulepreload" href="js/store.js?v=20261226z9">
-<link rel="modulepreload" href="js/packet.js?v=20261226z9">
-<link rel="modulepreload" href="js/firebase-config.js?v=20261226z9">
+<link rel="stylesheet" href="css/style.css?v=20261226za">
+<link rel="modulepreload" href="js/app.js?v=20261226za">
+<link rel="modulepreload" href="js/i18n.js?v=20261226za">
+<link rel="modulepreload" href="js/motion.js?v=20261226za">
+<link rel="modulepreload" href="js/store.js?v=20261226za">
+<link rel="modulepreload" href="js/packet.js?v=20261226za">
+<link rel="modulepreload" href="js/firebase-config.js?v=20261226za">
 </head>
 <body>
 <p class="announce" id="announce" hidden></p>
@@ -57,8 +57,13 @@
 
   </div>
   <div class="sheet flat">
-  <!-- the three small pictures can be changed in admin -->
-  <div class="wrap"><p class="say">We cook milk toffees <span class="in"><img loading="lazy" data-home-pic src="assets/toffee-closeup.jpg" alt="" style="object-position:45% 75%"></span> by hand in Kantale, <span class="in alt"><img loading="lazy" data-home-pic src="assets/cow.webp" alt="" style="object-position:50% 12%"></span> using fresh milk and sugar. <span class="in"><img data-home-pic src="assets/milk-toffee-packet.webp" alt="" style="object-position:70% 52%"></span> Nothing else goes in.</p></div>
+  <!-- three photo cards; the photos can be changed in admin -->
+  <div class="wrap bt-sec"><div class="head"><h2>Real milk, <em>real</em> toffee</h2></div>
+    <div class="bt">
+      <article class="bt-a"><div class="ph"><img loading="lazy" decoding="async" data-home-pic src="assets/toffee-closeup.jpg" alt="Squares of milk toffee on a dark table" style="object-position:47% 100%"></div><div class="tx"><h3>Soft, crumbly and golden</h3><p>Cooked slowly and cut by hand.</p></div></article>
+      <article class="bt-b"><div class="tx"><h3>Fresh milk first</h3><p>Cooked down until it turns thick and creamy.</p></div><div class="ph"><img loading="lazy" decoding="async" data-home-pic src="assets/cow.webp" alt=""></div></article>
+      <a class="bt-c" href="#order" data-tab-link="order"><div class="tx"><h3><span id="bPrice"></span> a packet</h3><p>Choose how many you want and send it on WhatsApp.</p><span class="btn">Order now</span></div><div class="ph"><img decoding="async" data-home-pic src="assets/milk-toffee-packet.webp" alt=""></div></a>
+    </div></div>
 
   <!-- scroll scene: milk and sugar join, cook and become a toffee -->
   <div class="mix" id="mix"><div class="mix-in">
@@ -211,11 +216,19 @@
 </main>
 <script>/* show the linked page at once, before the main script arrives */(t=>{if(t&&t.classList.contains('tab'))document.querySelectorAll('.tab').forEach(e=>e.hidden=e!==t)})(document.getElementById('tab-'+location.hash.slice(1)))</script>
 
-<footer class="foot wrap" id="foot">
+<section class="foot wrap" id="foot" aria-label="Order">
   <div class="cta"><img loading="lazy" class="roll" src="assets/toffee1.webp" alt=""><h2>Get a packet for <span id="fPrice" style="white-space:nowrap"></span></h2><a class="btn white" href="#order" data-tab-link="order">Order on WhatsApp</a></div>
-  <div class="row"><span>64/C 86 Place, Kantale</span><a href="tel:+94763122685">076 312 2685</a><span>© <span id="yr"></span> Siyanaa Foods</span></div>
-</footer>
+</section>
+<footer class="ft"><div class="wrap">
+  <div class="ft-g">
+    <div class="ft-l"><a href="#home" data-tab-link="home" aria-label="Siyanaa home"><img src="assets/logo.png" alt="Siyanaa Milk Toffees" width="578" height="240"></a><p>Handmade milk toffees with only fresh milk and sugar.</p></div>
+    <nav aria-label="Explore"><h3>Explore</h3><ul><li><a href="#home" data-tab-link="home">Home</a></li><li><a href="#story" data-tab-link="story">Our story</a></li><li><a href="#faq" data-tab-link="faq">FAQ</a></li><li><a href="#contact" data-tab-link="contact">Contact</a></li></ul></nav>
+    <nav aria-label="Order"><h3>Order</h3><ul id="ftProducts"></ul></nav>
+    <div><h3>Contact</h3><ul><li><a href="tel:+94763122685">076 312 2685</a></li><li><a class="wa-link" target="_blank" rel="noopener">WhatsApp</a></li><li><a href="https://www.google.com/maps/search/?api=1&amp;query=86%20Place%2C%20Kantale%2C%20Sri%20Lanka" target="_blank" rel="noopener">64/C 86 Place, Kantale</a></li></ul></div>
+  </div>
+  <div class="ft-b"><span>© <span id="yr"></span> Siyanaa Foods</span><span>Made in Kantale, Sri Lanka</span></div>
+</div></footer>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="js/app.js?v=20261226z9"></script>
+<script type="module" src="js/app.js?v=20261226za"></script>
 </body>
 </html>
