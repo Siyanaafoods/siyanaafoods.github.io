@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227i';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP } from './store.js?v=20261227i';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227j';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP, PAGES, withPages } from './store.js?v=20261227j';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let fs, db, auth, authMod;
 let products = [], reviews = [], settings = {}, folder = {}, hero = {};
 let removedP = new Set(), removedR = new Set();
-let shop = {}, shopPics = {};                       // own shop photos by id
+let shop = {}, pages = withPages(), shopPics = {};  // own shop and page photos by id
 const shopNew = new Set(), shopGone = new Set();     // which photo documents to write or remove
 let dirty = false;
 
@@ -47,19 +47,22 @@ $('#loginForm').addEventListener('submit', async e => {
 $('#logout').addEventListener('click', () => authMod.signOut(auth));
 
 async function load() {
-  const [p, s, r, f, h, sh] = await Promise.all([
+  const [p, s, r, f, h, sh, pg] = await Promise.all([
     fs.getDocs(fs.collection(db, 'products')),
     fs.getDoc(fs.doc(db, 'site', 'settings')),
     fs.getDocs(fs.collection(db, 'reviews')),
     fs.getDoc(fs.doc(db, 'site', 'folder')),
     fs.getDoc(fs.doc(db, 'site', 'hero')),
     fs.getDoc(fs.doc(db, 'site', 'shop')),
+    fs.getDoc(fs.doc(db, 'site', 'pages')),
   ]);
   shop = { ...SHOP, ...(sh.exists() ? sh.data() : {}) };
   shop.items = shop.items.map(x => ({ ...x })); shop.at = [...shop.at];
+  pages = withPages(pg.exists() ? pg.data() : {});
+  const pgIds = [pages.story.own && 'page-story', pages.contact.own && 'page-contact', pages.contact.phone && 'page-contact-phone'].filter(Boolean);
   shopPics = {}; shopNew.clear(); shopGone.clear();
-  await Promise.all([...(shop.front ? ['front'] : []), ...shop.items.filter(x => !x.std).map(x => x.id)].map(async id => {
-    const o = await fs.getDoc(fs.doc(db, 'site', 'shop-' + id)); shopPics[id] = o.exists() ? o.data().photo : '';
+  await Promise.all([...pgIds, ...(shop.front ? ['front'] : []), ...shop.items.filter(x => !x.std).map(x => x.id)].map(async id => {
+    const o = await fs.getDoc(fs.doc(db, 'site', photoDoc(id))); shopPics[id] = o.exists() ? o.data().photo : '';
   }));
   folder = { ...DEFAULTS.folder, ...(f.exists() ? f.data() : {}) };
   folder.cards = [0, 1, 2].map(i => (folder.cards || [])[i] || '');
@@ -70,7 +73,7 @@ async function load() {
   removedP.clear(); removedR.clear();
   const firstRun = !products.length;
   if (firstRun) products = DEFAULTS.products.map(x => ({ ...x }));
-  renderProducts(); renderSettings(); renderReviews(); renderFolder(); renderHero(); renderShop();
+  renderProducts(); renderSettings(); renderReviews(); renderFolder(); renderHero(); renderShop(); renderPages();
   setDirty(firstRun);
   if (firstRun) $('#status').textContent = 'First time: press Save to publish the default product';
 }
@@ -249,6 +252,7 @@ function renderHero() {
 }
 
 /* ---------- shop page photos ---------- */
+const photoDoc = id => (id.startsWith('page-') ? id : 'shop-' + id);
 const btn = (text, cls, onClick) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn ${cls} btn-sm press`; b.textContent = text; b.addEventListener('click', onClick); return b; };
 function picker(onPick) {
   const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.hidden = true;
@@ -297,6 +301,50 @@ $('#sh_file').addEventListener('change', async e => {
   renderShop();
 });
 
+/* ---------- story and contact photos ---------- */
+function renderPages() {
+  const st = pages.story, box = $('#pg_story'); box.innerHTML = '';
+  const th = document.createElement('div'), im = document.createElement('img'); im.alt = ''; im.draggable = false;
+  const mark = () => { th.className = 'spotp' + (st.own ? ' own' : '') + (st.notes ? '' : ' plain'); };
+  im.src = (st.own && safeImg(shopPics['page-story'])) || 'assets/toffee-closeup.jpg'; th.append(im); mark();
+  ['Only two ingredients', 'Golden from cooking', 'Cut by hand'].forEach((t, i) => {
+    const b = document.createElement('b'), put = () => { b.style.left = st.spots[i * 2] + '%'; b.style.top = st.spots[i * 2 + 1] + '%'; };
+    b.textContent = i + 1; b.title = t; put();
+    b.addEventListener('pointerdown', e => { if (st.own) { b.setPointerCapture(e.pointerId); e.preventDefault(); } });
+    b.addEventListener('pointermove', e => {
+      if (!b.hasPointerCapture(e.pointerId)) return;
+      const r = th.getBoundingClientRect(), pc = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v * 100)));
+      st.spots[i * 2] = pc((e.clientX - r.left) / r.width, 5, 95); st.spots[i * 2 + 1] = pc((e.clientY - r.top) / r.height, 35, 85); put(); setDirty();
+    });
+    th.append(b);
+  });
+  const up = picker(async f => { if (await shopSet('page-story', f, 2000, 700000)) { st.own = true; renderPages(); } });
+  const row = document.createElement('div'); row.className = 'row'; row.style.margin = '10px 0 14px'; row.append(btn('Choose photo', 'btn-light', () => up.click()));
+  if (st.own) row.append(btn('Use the standard photo', 'btn-red', () => { shopDrop('page-story'); st.own = false; st.spots = [...PAGES.story.spots]; renderPages(); setDirty(); }));
+  const key = document.createElement('p'); key.className = 'muted-s'; key.textContent = '1 Only two ingredients, 2 Golden from cooking, 3 Cut by hand';
+  box.append(th, row, up, toggle('Show the plus signs with notes', st.notes, v => { st.notes = v; mark(); }), key);
+
+  const ct = pages.contact, cb = $('#pg_contact'); cb.innerHTML = '';
+  [['own', 'at', 'page-contact', 'Photo', 2000, 700000], ['phone', 'phoneAt', 'page-contact-phone', 'Tall photo for phones (optional)', 1400, 330000]].forEach(([on, at, id, label, max, limit], i) => {
+    const wrap = document.createElement('div'), cap = document.createElement('p'); cap.className = 'muted-s'; cap.textContent = label;
+    const t = document.createElement('div'), pic = document.createElement('img'), dot = document.createElement('i'); pic.alt = '';
+    t.className = 'hthumb' + (i ? ' tall' : '') + (ct[on] ? ' own' : ''); t.append(pic, dot);
+    pic.src = (ct[on] && safeImg(shopPics[id])) || (i && ct.own && safeImg(shopPics['page-contact'])) || STANDARD[i]; pic.style.opacity = ct.strength / 100;
+    const place = () => { dot.style.left = ct[at][0] + '%'; dot.style.top = ct[at][1] + '%'; }; place();
+    t.addEventListener('click', e => {
+      if (!ct[on]) return;
+      const r = pic.getBoundingClientRect(), pc = (v, a, l) => Math.round(Math.max(0, Math.min(100, (v - a) / l * 100)));
+      ct[at] = [pc(e.clientX, r.left, r.width), pc(e.clientY, r.top, r.height)]; place(); setDirty();
+    });
+    const pk = picker(async f => { if (await shopSet(id, f, max, limit)) { ct[on] = true; ct[at] = [50, 50]; renderPages(); } });
+    const r2 = document.createElement('div'); r2.className = 'row'; r2.style.marginTop = '8px'; r2.append(btn('Choose photo', 'btn-light', () => pk.click()));
+    if (ct[on]) r2.append(btn(i ? 'Remove' : 'Use the standard photo', 'btn-red', () => { shopDrop(id); ct[on] = false; ct[at] = [50, 50]; renderPages(); setDirty(); }));
+    wrap.append(cap, t, r2, pk); cb.append(wrap);
+  });
+  const bar = $('#pg_strength'); bar.value = ct.strength;
+  bar.oninput = () => { ct.strength = +bar.value; cb.querySelectorAll('img').forEach(x => { x.style.opacity = ct.strength / 100; }); setDirty(); };
+}
+
 /* ---------- reviews ---------- */
 function renderReviews() {
   const box = $('#rlist'); box.innerHTML = '';
@@ -324,6 +372,8 @@ $('#saveBtn').addEventListener('click', async () => {
   if (bad) { alert('Every product needs an English name and a price.'); return; }
   const btn = $('#saveBtn'); btn.disabled = true; $('#status').textContent = 'Saving…';
   try {
+    // photos first and one at a time (one save can hold 10 MB at most), then the lists that point to them
+    for (const id of [...shopNew]) { const one = fs.writeBatch(db); one.set(fs.doc(db, 'site', photoDoc(id)), { photo: shopPics[id] }); await one.commit(); shopNew.delete(id); }
     const b = fs.writeBatch(db);
     products.forEach(p => b.set(fs.doc(db, 'products', p.id), clean(p)));
     removedP.forEach(id => b.delete(fs.doc(db, 'products', id)));
@@ -334,8 +384,8 @@ $('#saveBtn').addEventListener('click', async () => {
     b.set(fs.doc(db, 'site', 'folder'), { cards: folder.cards });
     b.set(fs.doc(db, 'site', 'hero'), hero);
     b.set(fs.doc(db, 'site', 'shop'), shop);
-    shopNew.forEach(id => b.set(fs.doc(db, 'site', 'shop-' + id), { photo: shopPics[id] }));
-    shopGone.forEach(id => b.delete(fs.doc(db, 'site', 'shop-' + id)));
+    b.set(fs.doc(db, 'site', 'pages'), pages);
+    shopGone.forEach(id => b.delete(fs.doc(db, 'site', photoDoc(id))));
     await b.commit();
     products.forEach(p => delete p._saved); reviews.forEach(r => delete r._saved);
     removedP.clear(); removedR.clear(); shopNew.clear(); shopGone.clear();

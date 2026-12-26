@@ -1,6 +1,6 @@
 // Data layer: products, settings and reviews from Firebase Firestore,
 // falling back to these defaults when Firebase isn't set up yet.
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227i';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227j';
 
 export const FB_VERSION = '10.12.2';
 export const fbReady = () => !!FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
@@ -148,8 +148,26 @@ export async function loadShop() {
   try { localStorage.setItem(SHOP_KEY, JSON.stringify(raw)); } catch (e) { /* ignore */ }
   return { ...SHOP, ...raw };
 }
-export async function shopPhoto(id) {
+export async function ownPhoto(name) {
   const { fs, db } = await firebase();
-  const d = await fs.getDoc(fs.doc(db, 'site', 'shop-' + id));
+  const d = await fs.getDoc(fs.doc(db, 'site', name));
   return d.exists() ? safeImg(d.data().photo) : '';
+}
+
+/* the photos behind the story and contact pages: settings in one small document, own photos in "page-story", "page-contact" and "page-contact-phone".
+   spots = where the three plus signs sit on the story photo, x and y in %, one after the other */
+const PAGES_KEY = 'siyanaa-pages-v1';
+export const PAGES = {
+  story: { own: false, notes: true, spots: [21, 52, 45, 62, 78, 72] },
+  contact: { own: false, at: [50, 50], phone: false, phoneAt: [50, 50], strength: 55 },
+};
+export const withPages = raw => ({ story: { ...PAGES.story, ...(raw && raw.story) }, contact: { ...PAGES.contact, ...(raw && raw.contact) } });
+export function cachedPages() {
+  try { return withPages(JSON.parse(localStorage.getItem(PAGES_KEY))); } catch (e) { return withPages(); }
+}
+export async function loadPages() {
+  const { fs, db } = await firebase();
+  const d = await fs.getDoc(fs.doc(db, 'site', 'pages')), raw = d.exists() ? d.data() : {};
+  try { localStorage.setItem(PAGES_KEY, JSON.stringify(raw)); } catch (e) { /* ignore */ }
+  return withPages(raw);
 }

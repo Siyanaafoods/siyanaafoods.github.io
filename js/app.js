@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227i';
-import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227i';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero, SHOP as DEFAULT_SHOP, cachedShop, loadShop, shopPhoto } from './store.js?v=20261227i';
+import { STRINGS } from './i18n.js?v=20261227j';
+import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227j';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero, SHOP as DEFAULT_SHOP, cachedShop, loadShop, ownPhoto, withPages, cachedPages, loadPages } from './store.js?v=20261227j';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -41,6 +41,7 @@ function showTab(name, { scroll = true, instant = false } = {}) {
     if (scroll) scrollTo(0, 0);
     tabChanged(name);
     if (name === 'shop') openShop();
+    if (name === 'story' || name === 'contact') openPage(name);
   };
   if (!soft) { closeMenu(); document.body.classList.remove('away'); swap(); return; }
   const hold = open ? 190 : 0, gone = open ? 240 : 190;
@@ -247,7 +248,7 @@ function renderPile() {
 
 /* the shop page. The list comes first; photos are fetched when the page is opened. */
 let shop = fbReady() ? cachedShop() : { ...DEFAULT_SHOP }, shopNow = '', shopSeen = false;
-const shopPics = new Map(), ownPic = id => { if (!shopPics.has(id)) shopPics.set(id, shopPhoto(id)); return shopPics.get(id); };
+const ownPics = new Map(), ownPic = id => { if (!ownPics.has(id)) ownPics.set(id, ownPhoto(id).catch(() => '')); return ownPics.get(id); };
 const shopList = fbReady() ? Promise.race([loadShop().then(d => { shop = d; if (shopSeen) drawShop(); }).catch(() => {}), new Promise(r => setTimeout(r, 500))]) : Promise.resolve();
 async function reveal(box, im, src) {
   if (src) { im.removeAttribute('srcset'); im.src = src; }
@@ -260,7 +261,7 @@ function drawShop() {
   const front = $('#shopFront'), im = $('img', front);
   if (shop.front) {
     front.classList.add('wait'); front.style.setProperty('--at', `${+shop.at[0] || 0}% ${+shop.at[1] || 0}%`);
-    ownPic('front').catch(() => '').then(src => reveal(front, im, src));
+    ownPic('shop-front').then(src => reveal(front, im, src));
   } else reveal(front, im);
   const items = (shop.items || []).slice(0, 12), box = $('#shopList');
   $('#shopSold').hidden = !items.length; box.textContent = '';
@@ -269,11 +270,58 @@ function drawShop() {
     const f = el('figure', 'wait'), ph = el('div', 'ph'), p = el('img'); p.alt = x.text || 'Photo of the shop';
     ph.append(p); f.append(ph); if (x.text) f.append(el('figcaption', '', x.text)); box.append(f);
     const std = safeImg(x.std);
-    if (std) reveal(f, p, std); else ownPic(x.id).catch(() => '').then(src => (src ? reveal(f, p, src) : f.remove()));
+    if (std) reveal(f, p, std); else ownPic('shop-' + x.id).then(src => (src ? reveal(f, p, src) : f.remove()));
   });
   watchNew(box);
 }
 function openShop() { if (shopSeen) return; shopSeen = true; shopList.then(drawShop); }
+
+/* the photos behind the story and contact pages, fetched when the page is opened */
+let pages = fbReady() ? cachedPages() : withPages();
+const pageNow = {}, pageSeen = new Set();
+const pagesList = fbReady() ? Promise.race([loadPages().then(d => { pages = d; pageSeen.forEach(drawPage); }).catch(() => {}), new Promise(r => setTimeout(r, 500))]) : Promise.resolve();
+async function swapPhoto(box, im, src, more) {
+  if (!src) { box.classList.remove('swap'); return false; }
+  const pre = new Image(); pre.src = src;
+  try { await pre.decode(); } catch (e) { box.classList.remove('swap'); return false; }
+  im.src = src; if (more) more.srcset = src;
+  box.classList.add('own'); box.classList.remove('swap'); return true;
+}
+function drawPage(name) {
+  const p = pages[name], key = JSON.stringify(p); if (pageNow[name] === key) return; pageNow[name] = key;
+  if (name === 'story') {
+    const box = $('#bgp'), im = $('.bgp-i > img', box);
+    box.classList.toggle('plain', !p.notes);
+    if (!p.own) { box.classList.remove('swap'); return; }
+    box.classList.add('swap');
+    ownPic('page-story').then(src => swapPhoto(box, im, src)).then(ok => {
+      if (!ok) return;
+      im.alt = ''; $$('.spot', box).forEach((s, i) => { s.style.setProperty('--x', p.spots[i * 2] + '%'); s.style.setProperty('--y', p.spots[i * 2 + 1] + '%'); });
+      placeSpots();
+    });
+    return;
+  }
+  const box = $('#hi'), tall = matchMedia('(max-width:480px)').matches && p.phone;
+  box.style.setProperty('--photo', Math.max(20, Math.min(100, +p.strength || 55)) / 100);
+  if (!tall && !p.own) { box.classList.remove('swap'); return; }
+  const at = tall ? p.phoneAt : p.at; box.style.setProperty('--at', `${+at[0] || 0}% ${+at[1] || 0}%`);
+  box.classList.add('swap'); ownPic(tall ? 'page-contact-phone' : 'page-contact').then(src => swapPhoto(box, $('.hi-f img', box), src, $('.hi-f source', box)));
+}
+function openPage(name) { if (pageSeen.has(name)) return; $(name === 'story' ? '#bgp' : '#hi').classList.add('swap'); pagesList.then(() => { pageSeen.add(name); drawPage(name); }); }
+/* own story photo: plus signs outside a narrow screen are left out, and their notes stay inside it */
+function placeSpots() {
+  const box = $('#bgp'); if (!box.classList.contains('own') || !box.offsetWidth) return;
+  box.style.setProperty('--tx', Math.round($('.lead', box).getBoundingClientRect().bottom - box.getBoundingClientRect().top) + 'px');   // the photo starts under the words
+  const r = $('.bgp-i').getBoundingClientRect(), half = innerWidth <= 600 ? 95 : 115, all = $$('.spot', box);
+  all.forEach(s => {
+    const x = r.left + r.width * parseFloat(s.style.getPropertyValue('--x')) / 100;
+    s.classList.toggle('off', x < 30 || x > innerWidth - 30);
+    s.style.setProperty('--dx', Math.round(Math.max(half - x, Math.min(innerWidth - half - x, 0))) + 'px');
+  });
+  const seen = all.filter(s => !s.classList.contains('off'));
+  if (seen.length && !seen.some(s => $('[aria-expanded=true]', s))) openSpot($('button', seen[0]));
+}
+addEventListener('resize', placeSpots);
 
 /* landing photo: the shop's own photo from admin, or the standard field */
 const fieldBox = $('#field'), fieldPic = $('.field-i'), fieldSrc = $('source', fieldPic), fieldImg = $('img', fieldPic);
