@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227j';
-import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227j';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero, SHOP as DEFAULT_SHOP, cachedShop, loadShop, ownPhoto, withPages, cachedPages, loadPages } from './store.js?v=20261227j';
+import { STRINGS } from './i18n.js?v=20261227k';
+import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227k';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero, SHOP as DEFAULT_SHOP, cachedShop, loadShop, ownPhoto, withPages, cachedPages, loadPages } from './store.js?v=20261227k';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -265,20 +265,66 @@ function drawShop() {
   } else reveal(front, im);
   const items = (shop.items || []).slice(0, 12), box = $('#shopList');
   $('#shopSold').hidden = !items.length; box.textContent = '';
-  box.style.setProperty('--c', items.length < 5 ? Math.max(items.length, 2) : 3);
-  items.forEach(x => {
-    const f = el('figure', 'wait'), ph = el('div', 'ph'), p = el('img'); p.alt = x.text || 'Photo of the shop';
-    ph.append(p); f.append(ph); if (x.text) f.append(el('figcaption', '', x.text)); box.append(f);
-    const std = safeImg(x.std);
-    if (std) reveal(f, p, std); else ownPic('shop-' + x.id).then(src => (src ? reveal(f, p, src) : f.remove()));
+  const row = el('div', 'shop-r'); box.append(row);
+  Promise.all(items.map(async x => { const src = safeImg(x.std) || await ownPic('shop-' + x.id); return src && { src, text: x.text }; }))
+    .then(l => { if (key === shopNow) shopRow(box, row, l.filter(Boolean)); });
+}
+/* the endless row: the photos are repeated until the screen is full, and the row jumps back by one round without it being seen */
+let rowStop = () => {};
+function shopRow(box, row, list) {
+  rowStop(); $('#shopSold').hidden = !list.length; if (!list.length) return;
+  const card = (x, copy) => {
+    const f = el('figure', 'wait'), ph = el('div', 'ph'), p = el('img'); p.alt = x.text || 'Photo of the shop'; p.draggable = false; if (copy) f.setAttribute('aria-hidden', 'true');
+    ph.append(p); f.append(ph); if (x.text) f.append(el('figcaption', '', x.text)); reveal(f, p, x.src); return f;
+  };
+  list.forEach(x => row.append(card(x)));
+  const runs = list.length > 1; box.classList.toggle('runs', runs); box.classList.toggle('still', !runs); if (!runs) { box.removeAttribute('tabindex'); return; }
+  box.tabIndex = 0;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, DRIFT = calm ? 0 : 34;
+  let round = 0, x = 0, v = -DRIFT, way = -1, held = null, seen = false, raf = 0, last = 0;
+  const fill = () => {
+    const a = row.children[0], b = row.children[1]; if (!box.offsetWidth) return;
+    const r = (b.getBoundingClientRect().left - a.getBoundingClientRect().left) * list.length; if (round) x *= r / round; round = r;
+    const need = Math.ceil(box.offsetWidth / round) + 1;
+    for (let n = row.children.length / list.length; n < need; n++) list.forEach(p => row.append(card(p, true)));
+    put();
+  };
+  const put = () => { x = -(((-x % round) + round) % round); row.style.transform = `translate3d(${x}px,0,0)`; };
+  const step = t => {
+    raf = 0; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+    if (!held) { v += (way * DRIFT - v) * (1 - Math.exp(-dt * 2.6)); x += v * dt; put(); }
+    if (seen && (DRIFT || held || Math.abs(v) > 2)) raf = requestAnimationFrame(step);
+  };
+  const go = () => { if (!raf && seen && round) { last = performance.now(); raf = requestAnimationFrame(step); } };
+  const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { fill(); go(); } }); io.observe(box);
+  const ro = new ResizeObserver(fill); ro.observe(box);
+  const off = new AbortController(), on = (n, fn, o) => box.addEventListener(n, fn, { signal: off.signal, ...o });
+  on('pointerdown', e => {
+    if (held || e.button) return;
+    held = { id: e.pointerId, at: e.clientX, from: x, path: [[e.timeStamp, e.clientX]] }; v = 0; box.classList.add('held');
+    if (e.pointerType === 'mouse') box.setPointerCapture(e.pointerId);
   });
-  watchNew(box);
+  on('pointermove', e => {
+    if (!held || held.id !== e.pointerId) return;
+    x = held.from + e.clientX - held.at; put();
+    held.path.push([e.timeStamp, e.clientX]); while (held.path.length > 2 && e.timeStamp - held.path[0][0] > 90) held.path.shift();
+  });
+  const drop = e => {
+    if (!held || held.id !== e.pointerId) return;
+    const p = held.path, [t0, x0] = p[0], [t1, x1] = p[p.length - 1], moved = e.type === 'pointerup' && Math.abs(e.clientX - held.at) > 6;
+    if (moved) { way = Math.sign(e.clientX - held.at); v = e.timeStamp - t1 < 80 && t1 > t0 ? Math.max(-2600, Math.min(2600, (x1 - x0) / (t1 - t0) * 1000)) : 0; if (Math.abs(v) > 60) way = Math.sign(v); }
+    held = null; box.classList.remove('held'); go();
+  };
+  on('pointerup', drop); on('pointercancel', drop);
+  on('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); x -= e.deltaX; way = -Math.sign(e.deltaX); put(); go(); }, { passive: false });
+  on('keydown', e => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (!d) return; e.preventDefault(); way = d; v = d * 900; go(); });
+  rowStop = () => { off.abort(); io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); };
 }
 function openShop() { if (shopSeen) return; shopSeen = true; shopList.then(drawShop); }
 
 /* the photos behind the story and contact pages, fetched when the page is opened */
 let pages = fbReady() ? cachedPages() : withPages();
-const pageNow = {}, pageSeen = new Set();
+const pageNow = {}, pageSeen = new Set(); window.shopReady = true;   // from here on this file decides when the shopfront photo shows
 const pagesList = fbReady() ? Promise.race([loadPages().then(d => { pages = d; pageSeen.forEach(drawPage); }).catch(() => {}), new Promise(r => setTimeout(r, 500))]) : Promise.resolve();
 async function swapPhoto(box, im, src, more) {
   if (!src) { box.classList.remove('swap'); return false; }
