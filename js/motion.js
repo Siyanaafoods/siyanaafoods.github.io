@@ -1,5 +1,5 @@
 // Movement for the site. Everything here is decoration: ordering works without it.
-import { makePacket } from './packet.js?v=20261227e';
+import { makePacket } from './packet.js?v=20261227f';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,7 +16,7 @@ const run = () => { queued = false; jobs.forEach(f => f()); };
 const queue = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
 export function onScroll(f) { jobs.push(f); }
 addEventListener('scroll', queue, { passive: true });
-addEventListener('resize', () => { mixSize = 0; if (!small.matches) glide(); queue(); });   // phones resize while the address bar hides, so keep this light
+addEventListener('resize', () => { mixSize = 0; glide(); queue(); });   // phones resize while the address bar hides, so keep this light
 let mixSize = 0;
 
 /* a number or word that changes slides into place */
@@ -54,9 +54,10 @@ export function watchNew(root) {
 const rest = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('idle', !e.isIntersecting)), { rootMargin: '60px' });
 
 /* ---------- menu highlight ---------- */
+export function markMenu() { glide(); }
 function glide() {
   const g = $('#glide'), a = $('#menu li:not(.m-go) a[aria-current]');
-  g.style.opacity = a ? 1 : 0;
+  g.style.setProperty('--on', a ? 1 : 0);
   if (!a) return;
   g.style.width = a.offsetWidth + 'px'; g.style.height = a.offsetHeight + 'px';
   g.style.translate = `${a.parentNode.offsetLeft}px ${a.parentNode.offsetTop}px`;
@@ -143,7 +144,8 @@ pieces.forEach(t => t.addEventListener('click', () => {
 
 /* ---------- the packet: drops in, sways, and hops when tapped ---------- */
 const PACK = 'assets/milk-toffee-packet.webp', heroBtn = $('#heroPacket'), heroPack = makePacket(PACK);
-heroPack.attach(heroBtn); heroPack.enter();
+heroPack.attach(heroBtn);
+if (!location.hash || location.hash === '#home') heroPack.enter();   // it drops in on the first view only, not across the words when coming back from another page
 heroBtn.addEventListener('click', () => {
   heroPack.hop();
   const r = heroBtn.getBoundingClientRect(); crumbs(r.left + r.width / 2, r.top + r.height * 0.45, 16, r.width * 0.7);

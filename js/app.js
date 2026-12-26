@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227e';
-import { tabChanged, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227e';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero } from './store.js?v=20261227e';
+import { STRINGS } from './i18n.js?v=20261227f';
+import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227f';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero } from './store.js?v=20261227f';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -21,28 +21,41 @@ const packets = n => `${n} ${n === 1 ? 'packet' : 'packets'}`;
 /* ---------------- tabs ---------------- */
 const TITLES = { home: 'Milk toffees made with only milk and sugar', story: 'Our story', order: 'Order', faq: 'FAQ', contact: 'Contact' };
 let current = null;
-function showTab(name, scroll = true) {
+const phone = matchMedia('(max-width:860px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+let leaving = [];
+/* phones: the mark slides to the tapped row, the menu closes, the old page fades out, and only then the new page fades in.
+   Swapping the page behind an open menu made the menu flash. */
+function showTab(name, { scroll = true, instant = false } = {}) {
   if (!TITLES[name]) name = 'home';
-  closeMenu();
-  if (name === current) { if (scroll) scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  $$('.tab').forEach(s => { s.hidden = s.id !== `tab-${name}`; });
-  $$('#menu a').forEach(a => { if (a.dataset.tabLink === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  $('#foot').classList.toggle('slim', name === 'order' || name === 'contact');
-  document.title = `${name === 'home' ? 'Siyanaa Foods' : TITLES[name]} | ${name === 'home' ? TITLES.home : 'Siyanaa Foods'}`;
+  if (name === current) { closeMenu(); if (scroll) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
+  const soft = !instant && current && phone.matches && !calm.matches;
+  const open = $('#nav').classList.contains('open');
   current = name;
-  if (scroll) scrollTo(0, 0);
-  tabChanged(name);
+  leaving.forEach(clearTimeout); leaving = [];
+  $$('#menu a').forEach(a => { if (a.dataset.tabLink === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  markMenu();
+  const swap = () => {
+    $$('.tab').forEach(s => { s.hidden = s.id !== `tab-${name}`; });
+    $('#foot').classList.toggle('slim', name === 'order' || name === 'contact');
+    document.title = `${name === 'home' ? 'Siyanaa Foods' : TITLES[name]} | ${name === 'home' ? TITLES.home : 'Siyanaa Foods'}`;
+    if (scroll) scrollTo(0, 0);
+    tabChanged(name);
+  };
+  if (!soft) { closeMenu(); document.body.classList.remove('away'); swap(); return; }
+  const hold = open ? 190 : 0, gone = open ? 240 : 190;
+  leaving.push(setTimeout(() => { closeMenu(); document.body.classList.add('away'); }, hold));
+  leaving.push(setTimeout(() => { swap(); requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('away'))); }, hold + gone));
 }
-function go(name) {
+function go(name, instant = false) {
   if (location.hash !== '#' + name) history.pushState(null, '', '#' + name);
-  showTab(name);
+  showTab(name, { instant });
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-tab-link]');
   if (a) { e.preventDefault(); go(a.dataset.tabLink); }
   else if (!e.target.closest('#nav')) closeMenu();
 });
-addEventListener('popstate', () => showTab(location.hash.slice(1) || 'home'));
+addEventListener('popstate', () => showTab(location.hash.slice(1) || 'home', { instant: true }));
 
 /* phone menu */
 function closeMenu() { $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false'); }
@@ -222,7 +235,7 @@ function fan(p) {
 }
 $('#hMinus').addEventListener('click', () => { hq = Math.max(1, hq - 1); renderHome(); });
 $('#hPlus').addEventListener('click', () => { hq = Math.min(999, hq + 1); renderHome(); });
-$('#hAdd').addEventListener('click', () => { setQty(data.products[0].id, hq); go('order'); toCheckout(false); });
+$('#hAdd').addEventListener('click', () => { setQty(data.products[0].id, hq); go('order', true); toCheckout(false); });
 
 // the pile of toffees on the home page, or the shop's own photo from admin
 function renderPile() {
@@ -379,6 +392,6 @@ t('faq').forEach((x, i) => $('#faqList').append(faqItem(x, i === 0)));
 [1, 2, 3, 4].forEach((n, i) => $('#faqShort').append(faqItem(t('faq')[n], i === 0)));
 renderAll();
 watchNew(document);
-showTab(location.hash.slice(1) || 'home', false);
+showTab(location.hash.slice(1) || 'home', { scroll: false });
 if (fbReady()) { renderHero(cachedHero()); loadHero().then(h => renderHero(h, true)).catch(() => {}); }
 if (fbReady()) loadData().then(d => { data = d; renderAll(); }).catch(() => {});

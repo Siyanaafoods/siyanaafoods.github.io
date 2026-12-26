@@ -1,6 +1,6 @@
 // Data layer: products, settings and reviews from Firebase Firestore,
 // falling back to these defaults when Firebase isn't set up yet.
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227e';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227f';
 
 export const FB_VERSION = '10.12.2';
 export const fbReady = () => !!FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
