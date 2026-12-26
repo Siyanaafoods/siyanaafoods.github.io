@@ -1,5 +1,5 @@
 // Movement for the site. Everything here is decoration: ordering works without it.
-import { makePacket } from './packet.js?v=20261227c';
+import { makePacket } from './packet.js?v=20261227d';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,7 +41,12 @@ export function watchNew(root) {
     e.style.setProperty('--d', Math.min(5, [...e.parentNode.children].indexOf(e)) * 0.07 + 's');
     io.observe(e);
   });
-  $$('.play, .bill, .fv, .mapc svg, .only-p', root).forEach(e => { e.dataset.on = 'go'; io.observe(e); });
+  $$('.play, .bill, .fv, .mapc svg, .only-p', root).forEach(e => {
+    e.dataset.on = 'go';
+    // the pile waits for its pictures, or on a slow connection the fall is over before they arrive
+    const pics = e.matches('.only-p') ? $$('img:not(.own)', e) : [];
+    pics.length ? Promise.all(pics.map(i => i.decode().catch(() => {}))).then(() => io.observe(e)) : io.observe(e);
+  });
   $$('.step', root).forEach(e => { e.dataset.on = 'seen'; io.observe(e); });
   $$('.tick, .fv, .made .ill, .demo, .stage, .net, .askp, .mix-box, .bgp, .cow, .cow2', root).forEach(e => rest.observe(e));
 }
