@@ -12,17 +12,23 @@
 <meta property="og:url" content="https://siyanaafoods.github.io/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
+<style>.field-i.swap{opacity:0}</style>
+<script>
+/* ask which photos and words are in use before anything else loads, so an old photo is never shown first (js/store.js reads the answer) */
+window.siteInfo=fetch("https://firestore.googleapis.com/v1/projects/siyanaa-foods/databases/(default)/documents/site?pageSize=100&mask.fieldPaths=whatsapp&mask.fieldPaths=currency&mask.fieldPaths=bulkMinQty&mask.fieldPaths=bulkPercent&mask.fieldPaths=announcement_en&mask.fieldPaths=announcement_si&mask.fieldPaths=deliveryNote_en&mask.fieldPaths=deliveryNote_si&mask.fieldPaths=hoursTitle&mask.fieldPaths=hoursNote&mask.fieldPaths=own&mask.fieldPaths=ownPhone&mask.fieldPaths=at&mask.fieldPaths=phoneAt&mask.fieldPaths=strength&mask.fieldPaths=front&mask.fieldPaths=note&mask.fieldPaths=items&mask.fieldPaths=story&mask.fieldPaths=contact").then(function(r){return r.ok?r.json():Promise.reject(r.status)});siteInfo.catch(function(){});
+setTimeout(function(){if(!window.siteReady)document.querySelectorAll(".swap,.hold,.wait").forEach(function(e){e.classList.remove("swap","hold","wait")})},14000);
+</script>
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227l">
-<link rel="modulepreload" href="js/app.js?v=20261227l">
-<link rel="modulepreload" href="js/i18n.js?v=20261227l">
-<link rel="modulepreload" href="js/motion.js?v=20261227l">
-<link rel="modulepreload" href="js/store.js?v=20261227l">
-<link rel="modulepreload" href="js/packet.js?v=20261227l">
-<link rel="modulepreload" href="js/firebase-config.js?v=20261227l">
+<link rel="stylesheet" href="css/style.css?v=20261227m">
+<link rel="modulepreload" href="js/app.js?v=20261227m">
+<link rel="modulepreload" href="js/i18n.js?v=20261227m">
+<link rel="modulepreload" href="js/motion.js?v=20261227m">
+<link rel="modulepreload" href="js/store.js?v=20261227m">
+<link rel="modulepreload" href="js/packet.js?v=20261227m">
+<link rel="modulepreload" href="js/firebase-config.js?v=20261227m">
 </head>
 <body>
 <p class="announce" id="announce" hidden></p>
@@ -45,7 +51,7 @@
 <!-- HOME -->
 <section class="tab" id="tab-home">
   <div class="field" id="field">
-  <picture class="field-i"><source media="(max-width:480px)" srcset="assets/field-tall.webp" width="780" height="2085"><img src="assets/field.webp" alt="" width="2000" height="1333" fetchpriority="high"></picture>
+  <picture class="field-i swap"><source media="(max-width:480px)" srcset="assets/field-tall.webp" width="780" height="2085"><img src="assets/field.webp" alt="" width="2000" height="1333" fetchpriority="high"></picture>
   <div class="hero wrap">
     <div class="net" aria-hidden="true"><svg viewBox="0 0 1120 440"><g class="nl"><path d="M106 82C187 82 187 218 268 218" pathLength="1" style="--k:0"/><path d="M178 222C223 222 223 218 268 218" pathLength="1" style="--k:1"/><path d="M89 356C178 356 178 218 268 218" pathLength="1" style="--k:2"/><path d="M1014 82C933 82 933 218 852 218" pathLength="1" style="--k:0"/><path d="M942 222C897 222 897 218 852 218" pathLength="1" style="--k:1"/><path d="M1031 356C942 356 942 218 852 218" pathLength="1" style="--k:2"/></g><g class="nd"><circle r="3.5"><animateMotion dur="3.6s" begin="1.6s" repeatCount="indefinite" path="M106 82C187 82 187 218 268 218"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="3.6s" begin="1.6s" repeatCount="indefinite"/></circle><circle r="3.5"><animateMotion dur="3.6s" begin="2.9s" repeatCount="indefinite" path="M178 222C223 222 223 218 268 218"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="3.6s" begin="2.9s" repeatCount="indefinite"/></circle><circle r="3.5"><animateMotion dur="3.6s" begin="4.2s" repeatCount="indefinite" path="M89 356C178 356 178 218 268 218"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="3.6s" begin="4.2s" repeatCount="indefinite"/></circle><circle r="3.5"><animateMotion dur="3.6s" begin="1.9s" repeatCount="indefinite" path="M1014 82C933 82 933 218 852 218"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="3.6s" begin="1.9s" repeatCount="indefinite"/></circle><circle r="3.5"><animateMotion dur="3.6s" begin="3.2s" repeatCount="indefinite" path="M942 222C897 222 897 218 852 218"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="3.6s" begin="3.2s" repeatCount="indefinite"/></circle><circle r="3.5"><animateMotion dur="3.6s" begin="4.5s" repeatCount="indefinite" path="M1031 356C942 356 942 218 852 218"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="3.6s" begin="4.5s" repeatCount="indefinite"/></circle></g></svg><span class="nc" style="left:5.5%;top:82px;--k:0;--r:-7deg;--m:1"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/></svg><b>Milk</b></span></span><span class="nc" style="left:12%;top:222px;--k:1;--r:6deg;--m:1.8"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><b>Sugar</b></span></span><span class="nc" style="left:4%;top:356px;--k:2;--r:-4deg;--m:1.3"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.400 12 20 12 20z"/></svg><b>Handmade</b></span></span><span class="nc" style="left:94.5%;top:82px;--k:0;--r:7deg;--m:-1"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.300 7-11.500a7 7 0 0 0-14 0C5 14.700 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><b>Kantale</b></span></span><span class="nc" style="left:88%;top:222px;--k:1;--r:-6deg;--m:-1.8"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.300-4A8 8 0 1 1 8.300 19z"/><path d="M9 12h.01M12 12h.01M15 12h.01" stroke-width="2"/></svg><b>WhatsApp</b></span></span><span class="nc" style="left:96%;top:356px;--k:2;--r:5deg;--m:-1.3"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500h16V13H4zM5.500 13h13v7.500h-13zM12 9.500v11M12 9.500S7 9.500 7 6.500 11 4 12 9.500zM12 9.500s5 0 5-3S13 4 12 9.500z"/></svg><b>Gifts</b></span></span></div>
     <span class="pill"><i></i>Orders open any time</span>
@@ -62,7 +68,7 @@
   <section class="only wrap"><div class="only-t"><h2>Two things go in. <em>That’s it.</em></h2>
       <dl><div><dt>Fresh milk</dt><dd>Cooked down slowly until it turns thick and creamy.</dd></div><div><dt>Sugar</dt><dd>Stirred in until the batch is golden and ready to cut.</dd></div></dl>
       <a class="btn" href="#order" data-tab-link="order"><span>Order a packet, <span id="bPrice"></span></span></a></div>
-    <div class="only-p" id="pile" aria-hidden="true"><img class="p1" fetchpriority="high" src="assets/toffee2.webp" alt=""><img class="p2" fetchpriority="high" src="assets/toffee1.webp" alt=""><img class="p3" fetchpriority="high" src="assets/toffee2.webp" alt=""><img class="p4" fetchpriority="high" src="assets/toffee1.webp" alt=""><img class="own" id="pilePhoto" alt="" hidden></div></section>
+    <div class="only-p hold" id="pile" aria-hidden="true"><img class="p1" fetchpriority="high" src="assets/toffee2.webp" alt=""><img class="p2" fetchpriority="high" src="assets/toffee1.webp" alt=""><img class="p3" fetchpriority="high" src="assets/toffee2.webp" alt=""><img class="p4" fetchpriority="high" src="assets/toffee1.webp" alt=""><img class="own" id="pilePhoto" alt="" hidden></div></section>
 
   <!-- scroll scene: milk and sugar join, cook and become a toffee -->
   <div class="mix" id="mix"><div class="mix-in">
@@ -107,7 +113,7 @@
 
 <!-- STORY -->
 <section class="tab" id="tab-story" hidden>
-  <div class="bgp" id="bgp">
+  <div class="bgp swap" id="bgp">
     <div class="bgp-i"><img loading="lazy" src="assets/toffee-closeup.jpg" alt="Squares of milk toffee on a dark table">
       <div class="spot s1" style="--x:21%;--y:52%;--k:1"><button type="button" aria-expanded="false" aria-label="Only two ingredients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button><p><b>Only two ingredients</b>Fresh milk and sugar.</p></div>
       <div class="spot s2" style="--x:45%;--y:62%;--k:2"><button type="button" aria-expanded="true" aria-label="Golden from cooking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button><p><b>Golden from cooking</b>The colour comes from slow cooking.</p></div>
@@ -138,7 +144,7 @@
 </section>
 
 <!-- ORDER -->
-<section class="tab" id="tab-order" hidden>
+<section class="tab hold" id="tab-order" hidden>
   <div class="pd" id="pd">
     <div class="pd-l">
       <span class="pd-v" aria-hidden="true">Made in Kantale</span>
@@ -189,7 +195,7 @@
 <section class="tab" id="tab-shop" hidden>
   <div class="shop">
     <div class="wrap top"><h1>Come by the <em>shop</em></h1><p class="lead">Milk toffees made in Kantale since 2018, handed to you over our own counter.</p></div>
-    <div class="shop-p wait" id="shopFront"><img src="assets/shop-front.webp" srcset="assets/shop-front-s.webp 1100w, assets/shop-front.webp 1900w" sizes="(max-width:860px) 135vw, 100vw" alt="The front of the Siyanaa Food shop in Kantale" onload="window.shopReady||this.parentNode.classList.remove('wait')" loading="lazy" width="1900" height="1635"></div>
+    <div class="shop-p wait" id="shopFront"><img src="assets/shop-front.webp" srcset="assets/shop-front-s.webp 1100w, assets/shop-front.webp 1900w" sizes="(max-width:860px) 135vw, 100vw" alt="The front of the Siyanaa Food shop in Kantale" loading="lazy" width="1900" height="1635"></div>
     <div class="shop-b wrap"><div><b>64/C 86 Place, Kantale</b><span id="shopNote">Look for the big wooden sign</span></div><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/place/Siyanaa+Curds/@8.3448076,80.9825497,17z/data=!4m6!3m5!1s0x3afb79004ef6d623:0xf41593f7ab0686f6!8m2!3d8.3448076!4d80.9825497!16s%2Fg%2F11vq3892vg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c4.500-4.600 7-8 7-11.200A7 7 0 0 0 5 9.800C5 13 7.500 16.400 12 21z"/><circle cx="12" cy="9.800" r="2.500"/></svg>Get directions</a></div>
   </div>
   <div class="wrap" id="shopSold"><div class="head"><h2>On the <em>counter</em></h2></div><div class="shop-c" id="shopList" role="group" aria-label="Photos of the counter"></div></div>
@@ -208,7 +214,7 @@
 <!-- CONTACT -->
 <section class="tab" id="tab-contact" hidden>
   <!-- the cow in her field; every speech bubble is a button -->
-  <div class="hi" id="hi">
+  <div class="hi swap" id="hi">
     <picture class="hi-f"><source media="(max-width:480px)" srcset="assets/field-tall.webp"><img src="assets/field.webp" alt="" loading="lazy"></picture>
     <div class="wrap top"><h1>Say <em>hello</em></h1><p class="lead">Questions, bulk orders, or just to tell us the toffees were good.</p></div>
     <div class="hi-s wrap">
@@ -240,6 +246,6 @@
   <div class="ft-b"><span>© <span id="yr"></span> Siyanaa Foods</span><span>Made in Kantale, Sri Lanka</span></div>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="js/app.js?v=20261227l"></script>
+<script type="module" src="js/app.js?v=20261227m"></script>
 </body>
 </html>
