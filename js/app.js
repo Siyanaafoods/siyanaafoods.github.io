@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261226z9';
-import { tabChanged, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261226z9';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg } from './store.js?v=20261226z9';
+import { STRINGS } from './i18n.js?v=20261226za';
+import { tabChanged, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261226za';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg } from './store.js?v=20261226za';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -199,7 +199,14 @@ function renderHome() {
   $$('[data-h=total]').forEach(e => tick(e, total));
   $('#hAdd').textContent = inStock(p) ? `Order ${packets(hq)}, ${total}` : t('out');
   $('#hAdd').disabled = !inStock(p);
-  $('#fPrice').textContent = money(unitPrice(p));
+  $('#fPrice').textContent = $('#bPrice').textContent = money(unitPrice(p));
+  const list = $('#ftProducts'); list.textContent = '';
+  data.products.slice(0, 5).forEach(x => {
+    const b = el('a', '', x.name_en || ''), li = el('li'); b.href = '#order'; b.dataset.tabLink = 'order';
+    b.addEventListener('click', () => { if (x.id !== chosen) { chosen = x.id; want = 1; info = 0; showView(0); renderProducts(); } });
+    li.append(b); list.append(li);
+  });
+  const bulk = el('a', '', 'Large orders'), li = el('li'); bulk.href = '#contact'; bulk.dataset.tabLink = 'contact'; li.append(bulk); list.append(li);
 }
 // packets fan out behind the first one, up to five
 function fan(p) {
@@ -221,7 +228,7 @@ const homePics = $$('[data-home-pic]').map(i => ({ i, src: i.getAttribute('src')
 function renderHomePics() {
   homePics.forEach(({ i, src, pos }, n) => {
     const own = safeImg((data.folder.cards || [])[n]);
-    i.src = own || src; i.style.objectPosition = own ? '50% 50%' : pos;
+    i.src = own || src; i.style.objectPosition = own ? '50% 50%' : pos; i.classList.toggle('own', !!own);
   });
 }
 

@@ -1,11 +1,12 @@
 // Movement for the site. Everything here is decoration: ordering works without it.
-import { makePacket } from './packet.js?v=20261226z9';
+import { makePacket } from './packet.js?v=20261226za';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const part = (p, a, b) => clamp((p - a) / (b - a));
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const small = matchMedia('(max-width:860px)');
 document.documentElement.classList.add('js');
 
 /* one scroll loop for everything that follows the page */
@@ -15,7 +16,8 @@ const run = () => { queued = false; jobs.forEach(f => f()); };
 const queue = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
 export function onScroll(f) { jobs.push(f); }
 addEventListener('scroll', queue, { passive: true });
-addEventListener('resize', () => { glide(); queue(); });
+addEventListener('resize', () => { mixSize = 0; if (!small.matches) glide(); queue(); });   // phones resize while the address bar hides, so keep this light
+let mixSize = 0;
 
 /* a number or word that changes slides into place */
 export function tick(e, text) {
@@ -27,7 +29,7 @@ export function tick(e, text) {
 }
 
 /* ---------- arrive on scroll ---------- */
-const RISE = '.head, .feat, .mom, .txt > *, .made li, .keep li, .askc, .pair > *, .prev, .rev, .split > div, .foot .cta > :not(img), .rows > *, .order > div, #faqList .qa, #faqShort .qa';
+const RISE = '.bt > *, .head, .feat, .mom, .txt > *, .made li, .keep li, .askc, .pair > *, .prev, .rev, .split > div, .foot .cta > :not(img), .rows > *, .order > div, #faqList .qa, #faqShort .qa';
 const io = new IntersectionObserver(list => list.forEach(e => {
   if (!e.isIntersecting) return;
   e.target.classList.add(e.target.dataset.on || 'vis');
@@ -41,7 +43,10 @@ export function watchNew(root) {
   });
   $$('.play, .bill, .fv, .mapc svg', root).forEach(e => { e.dataset.on = 'go'; io.observe(e); });
   $$('.step', root).forEach(e => { e.dataset.on = 'seen'; io.observe(e); });
+  $$('.tick, .fv, .made .ill, .demo, .stage, .net, .askp, .mix-box, .bgp, .cow, .cow2', root).forEach(e => rest.observe(e));
 }
+/* looping pictures rest while they are off the screen, so scrolling stays smooth */
+const rest = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('idle', !e.isIntersecting)), { rootMargin: '60px' });
 
 /* ---------- menu highlight ---------- */
 function glide() {
@@ -87,6 +92,7 @@ let lastMove = 0;
 const toffees = $$('.stage .t'), net = $('.net');
 if (!still) {
   addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
     lastMove = performance.now(); look(e.clientX, e.clientY);
     if (e.pointerType === 'mouse') { net.style.setProperty('--px', (e.clientX / innerWidth - 0.5) * 14); net.style.setProperty('--py', (e.clientY / innerHeight - 0.5) * 14); }
     if (e.pointerType === 'mouse') toffees.forEach((t, i) => { const k = i ? 26 : -20; t.style.translate = `${(e.clientX / innerWidth - 0.5) * k}px ${(e.clientY / innerHeight - 0.5) * k}px`; });
@@ -97,13 +103,14 @@ if (!still) {
   setTimeout(blink, 1800);
 }
 /* ---------- toffee crumbs ---------- */
-function crumbs(x, y, n = 14, spread = 130) {
+function crumbs(x, y, n = 14, spread = 130, host = document.body) {
   if (still) return;
   for (let i = 0; i < n; i++) {
     const c = document.createElement('i'), s = 4 + Math.random() * 9, a = Math.random() * Math.PI * 2, d = spread * (0.4 + Math.random() * 0.8);
     c.className = 'crumb'; c.style.width = c.style.height = s + 'px';
     c.style.background = ['#c08a50', '#a86f38', '#dcae74'][i % 3];
-    document.body.append(c);
+    if (host !== document.body) c.style.position = 'absolute';
+    host.append(c);
     const ex = x + Math.cos(a) * d, ey = y + Math.sin(a) * d * 0.7;
     c.animate([
       { transform: `translate(${x}px,${y}px) rotate(0)`, opacity: 1, easing: 'cubic-bezier(.1,.7,.4,1)' },
@@ -172,10 +179,26 @@ function drawMix() {
   if (!mix.offsetWidth) return;
   const r = mix.getBoundingClientRect();
   if (!still && (r.bottom < -50 || r.top > innerHeight + 50)) return;
-  // pinned full screen on computers, as a card below the menu on phones
-  const box = mix.firstElementChild, p = still ? 1 : clamp((parseFloat(getComputedStyle(box).top) - r.top) / (r.height - box.offsetHeight));
+  if (!mixSize) { mixSize = tiles[0].offsetWidth; paintMix(still ? 1 : mixAt); }
+  if (still) { paintMix(1); return; }
+  if (!small.matches) { paintMix(clamp(-r.top / (r.height - innerHeight))); return; }   // pinned full screen on computers
+  // phones: the page never stops. The card scrolls by as usual and the scene plays on its way up,
+  // easing towards the finger so a fast flick still shows every step
+  const from = Math.min(innerHeight * 0.74, innerHeight - r.height * 0.72), to = Math.max(84, (innerHeight - r.height) / 2 - 10);
+  mixTo = clamp((from - r.top) / (from - to));
+  if (!mixRaf && mixTo !== mixAt) { mixLast = performance.now(); mixRaf = requestAnimationFrame(followMix); }
+}
+let mixTo = 0, mixAt = 0, mixRaf = 0, mixLast = 0;
+function followMix(now) {
+  const dt = Math.min(0.05, Math.max(0.001, (now - mixLast) / 1000)), d = mixTo - mixAt, most = dt / 1.7;
+  mixLast = now;
+  mixAt = Math.abs(d) < 0.0015 ? mixTo : mixAt + clamp(d * (1 - Math.exp(-dt * 10)), -most, most);
+  paintMix(mixAt);
+  mixRaf = mixAt === mixTo ? 0 : requestAnimationFrame(followMix);
+}
+function paintMix(p) {
   const join = ease(part(p, 0.06, 0.36)), cook = part(p, 0.34, 0.68), done = part(p, 0.7, 0.8);
-  const size = tiles[0].offsetWidth, gap = size * 0.66 * (1 - join), turn = cook * 180;
+  const size = mixSize, gap = size * 0.66 * (1 - join), turn = cook * 180;
   const col = WHITE.map((w, i) => Math.round(w + (GOLD[i] - w) * ease(cook)));
   tiles.forEach((t, i) => {
     const side = i ? 1 : -1;
@@ -193,25 +216,27 @@ function drawMix() {
   piece.style.transform = `translate(-50%,-50%) scale(${pop}) rotate(${(1 - done) * -40 + part(p, 0.8, 1) * 8}deg)`;
   const n = p < 0.34 ? 0 : p < 0.71 ? 1 : 2;
   says.forEach((h, i) => { h.classList.toggle('on', i === n); h.classList.toggle('past', i < n); });
-  const isDone = p > 0.74;
-  if (isDone && wasDone === false) { const b = piece.getBoundingClientRect(); crumbs(b.left + b.width / 2, b.top + b.height / 2, 22, size * 1.3); }
+  const isDone = p > 0.74, box = goo.parentNode;
+  box.classList.toggle('boil', p > 0.38 && p < 0.76); box.classList.toggle('done', p > 0.71);
+  if (isDone && wasDone === false && small.matches) crumbs(box.offsetWidth / 2, box.offsetHeight / 2, 8, size * 1.1, box);
+  else if (isDone && wasDone === false) { const b = piece.getBoundingClientRect(); crumbs(b.left + b.width / 2, b.top + b.height / 2, 22, size * 1.3); }
   wasDone = isDone;
 }
 onScroll(drawMix);
 
 /* ---------- cards settle back as the next one covers them; photo zoom; footer toffee ---------- */
 const stack = $$('.stack .step'), bgp = $('#bgp'), field = $('#field'), foot = $('.foot .roll');
+const fieldPic = $('.field-i'), bgpPic = $('.bgp-i'), bgpTop = $('.bgp .top');
 onScroll(() => {
   if (still) return;
-  if (stack[0].offsetWidth) stack.forEach((s, i) => {
-    const next = stack[i + 1];
-    if (!next || getComputedStyle(s).position !== 'sticky') { s.style.scale = ''; return; }
-    const cover = clamp(1 - (next.getBoundingClientRect().top - s.getBoundingClientRect().top) / s.offsetHeight);
-    s.style.scale = 1 - cover * 0.045;
-  });
-  if (field.offsetWidth) field.style.setProperty('--s', clamp(scrollY / field.offsetHeight).toFixed(3));
-  if (bgp.offsetWidth) bgp.style.setProperty('--s', clamp(scrollY / bgp.offsetHeight).toFixed(3));
-  if (foot.offsetWidth) { const r = foot.getBoundingClientRect(); foot.style.setProperty('--r', ((r.top / innerHeight - 0.4) * 60).toFixed(1) + 'deg'); }
+  const big = !small.matches, vh = innerHeight, y = scrollY;
+  if (big && stack[0].offsetWidth) {
+    const at = stack.map(s => s.getBoundingClientRect()), h = stack[0].offsetHeight, pinned = getComputedStyle(stack[0]).position === 'sticky';
+    stack.forEach((s, i) => { s.style.scale = pinned && at[i + 1] ? 1 - clamp(1 - (at[i + 1].top - at[i].top) / h) * 0.045 : ''; });
+  }
+  if (big && y < 1600 && field.offsetWidth) fieldPic.style.scale = 1 + clamp(y / field.offsetHeight) * 0.06;
+  if (y < 1600 && bgp.offsetWidth) { const s = clamp(y / bgp.offsetHeight); bgpTop.style.opacity = clamp(1 - s * 1.8); if (big) bgpPic.style.scale = 1 + s * 0.07; }
+  if (foot.offsetWidth) { const t = foot.getBoundingClientRect().top; if (t < vh + 200) foot.style.setProperty('--r', ((t / vh - 0.4) * 60).toFixed(1) + 'deg'); }
 });
 
 /* ---------- story: the dotted path draws itself between the pinned cards ---------- */
@@ -219,9 +244,10 @@ const path = $('.path');
 onScroll(() => {
   if (still || !path.offsetWidth) return;
   const r = path.getBoundingClientRect();
-  const t = clamp((innerHeight * 0.75 - r.top) / r.height);
+  if (r.bottom < -200 || r.top > innerHeight + 200) return;
+  const t = clamp((innerHeight * 0.75 - r.top) / r.height), lis = $$('.made li', path), on = lis.map(li => li.offsetTop + 30 < t * r.height);
   path.style.setProperty('--t', t.toFixed(3));
-  $$('.made li', path).forEach(li => li.classList.toggle('on', li.offsetTop + 30 < t * r.height));
+  lis.forEach((li, i) => li.classList.toggle('on', on[i]));
 });
 
 /* ---------- story: cook a batch with the slider ---------- */

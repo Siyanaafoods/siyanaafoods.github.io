@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261226z9';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg } from './store.js?v=20261226z9';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261226za';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg } from './store.js?v=20261226za';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -91,14 +91,14 @@ function toggle(label, checked, onChange) {
 }
 function slug(s) { return (s || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) + '-' + Math.random().toString(36).slice(2, 6); }
 
-async function fileToDataUrl(file, max = 800) {
+async function fileToDataUrl(file, max = 800, limit = 600000) {
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
   const k = Math.min(1, max / Math.max(img.width, img.height));
   const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   URL.revokeObjectURL(img.src);
   let q = 0.85, url = c.toDataURL('image/webp', q);
-  while (url.length > 600000 && q > 0.4) { q -= 0.1; url = c.toDataURL('image/webp', q); }
+  while (url.length > limit && q > 0.3) { q -= 0.1; url = c.toDataURL('image/webp', q); }
   return url;
 }
 
@@ -193,7 +193,7 @@ function renderFolder() {
     const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-red btn-sm press'; b2.textContent = 'Remove';
     b1.addEventListener('click', () => up.click());
     b2.addEventListener('click', () => { folder.cards[i] = ''; im.removeAttribute('src'); setDirty(); });
-    up.addEventListener('change', async () => { if (!up.files[0]) return; folder.cards[i] = await fileToDataUrl(up.files[0], 520); im.src = folder.cards[i]; setDirty(); });
+    up.addEventListener('change', async () => { if (!up.files[0]) return; folder.cards[i] = await fileToDataUrl(up.files[0], i ? 720 : 1200, 300000); im.src = folder.cards[i]; setDirty(); });
     row.append(b1, b2);
     wrap.append(cap, th, row, up); cb.appendChild(wrap);
   });
