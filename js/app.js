@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js';
-import { tabChanged, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261226z8';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg } from './store.js';
+import { STRINGS } from './i18n.js?v=20261226z9';
+import { tabChanged, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261226z9';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg } from './store.js?v=20261226z9';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
