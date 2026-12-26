@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261226za';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg } from './store.js?v=20261226za';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227a';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg } from './store.js?v=20261227a';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -241,7 +241,7 @@ $('#saveBtn').addEventListener('click', async () => {
   } catch (e) {
     console.error(e);
     $('#status').textContent = e.code === 'permission-denied'
-      ? 'Not allowed: this email is not in the Firestore rules'
+      ? 'Not allowed: this login is not in the Firestore rules'
       : 'Save failed. Check your connection and try again.';
   } finally { btn.disabled = false; }
 });
