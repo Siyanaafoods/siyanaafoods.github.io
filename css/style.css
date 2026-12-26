@@ -421,3 +421,12 @@ button.cow{display:block;cursor:pointer;transform:none;margin-left:-215px;animat
 @media(prefers-reduced-motion:reduce){.bt .ph img{transform:none!important}}
 /* phones: small drawings play a couple of times, then rest */
 @media(max-width:860px){.fv.go .needle{animation:none}.pc,.blade,.tb,.tb i,.hand{animation-iteration-count:2}}
+
+/* ================= landing photo melts into the page, and can be the shop's own photo ================= */
+.field{--fade:300px;padding-bottom:70px}
+.field::after{content:"";position:absolute;z-index:0;inset:auto 0 0;height:var(--fade);pointer-events:none;background:linear-gradient(#efefef00,#efefef14 14%,#efefef4d 34%,#efefef99 54%,#efefefd9 74%,#efefeff7 90%,#efefef)}
+.sheet.flat{background:none;border-radius:0;margin-top:0}.bt-sec{padding-top:44px}
+.field.own .field-i{left:0;top:0;width:100%;height:100%;translate:none}.field.own .field-i img{object-position:var(--at1,50% 50%)}
+.field-i{transition:opacity .5s}.field-i.swap{opacity:0}
+@media(max-width:860px){.field{--fade:230px;padding-bottom:44px}.bt-sec{padding-top:28px}}
+@media(max-width:480px){.field.own .field-i img{object-position:var(--at2,50% 50%)}}
