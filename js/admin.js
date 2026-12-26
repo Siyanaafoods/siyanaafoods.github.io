@@ -1,5 +1,6 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227k';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP, PAGES, withPages } from './store.js?v=20261227k';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227l';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP, PAGES, withPages } from './store.js?v=20261227l';
+import { cropPhoto, forgetPhoto } from './crop.js?v=20261227l';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -105,18 +106,22 @@ function toggle(label, checked, onChange) {
 }
 function slug(s) { return (s || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) + '-' + Math.random().toString(36).slice(2, 6); }
 
-async function fileToDataUrl(file, max = 800, limit = 600000) {
-  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
-  const k = Math.min(1, max / Math.max(img.width, img.height));
-  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  URL.revokeObjectURL(img.src);
-  // iPhones cannot write webp, so use jpeg there (png when the picture may be see-through)
-  let q = 0.85, type = 'image/webp', url = c.toDataURL(type, q);
-  if (!url.startsWith('data:image/webp')) { type = /png|webp/.test(file.type) ? 'image/png' : 'image/jpeg'; url = c.toDataURL(type, q); }
-  while (type !== 'image/png' && url.length > limit && q > 0.35) { q -= 0.1; url = c.toDataURL(type, q); }
-  if (url.length > limit && max > 200) return fileToDataUrl(file, Math.round(Math.min(max, Math.max(c.width, c.height)) * 0.8), limit);
-  return url;
+/* width / height each place on the website shows, and how big a photo it may keep */
+const FIT = {
+  product: { fit: 3 / 4, whole: true, max: 1000, limit: 600000 },
+  side: { fit: 1 / .92, max: 1200, limit: 500000 },
+  hero: { fit: 1.3, loose: true, max: 2000, limit: 640000 },
+  heroPhone: { fit: .4, loose: true, max: 1400, limit: 330000 },
+  front: { fit: 1 / .76, loose: true, max: 1900, limit: 700000 },
+  counter: { fit: 1 / 1.06, max: 1100, limit: 420000 },
+  story: { fit: 1.5038, loose: true, max: 2000, limit: 700000 },
+  contact: { fit: 1.7, loose: true, max: 2000, limit: 700000 },
+  contactPhone: { fit: .41, loose: true, max: 1400, limit: 330000 },
+};
+/* opens the crop window for a chosen file, or for the photo in use when there is no file */
+async function crop(place, id, src, now, count) {
+  try { return await cropPhoto({ id, src, now, count, ...FIT[place] }); }
+  catch (x) { console.error(x); alert((src ? `"${src.name}"` : 'That photo') + ' could not be opened. Try a JPG or PNG.'); return null; }
 }
 
 /* ---------- products ---------- */
@@ -127,14 +132,10 @@ function renderProducts() {
     const left = document.createElement('div');
     const th = document.createElement('div'); th.className = 'pthumb';
     const im = document.createElement('img'); im.alt = ''; const src = safeImg(p.image); if (src) im.src = src; th.appendChild(im);
-    const up = document.createElement('input'); up.type = 'file'; up.accept = 'image/*'; up.hidden = true;
-    const upBtn = document.createElement('button'); upBtn.type = 'button'; upBtn.className = 'btn btn-light btn-sm press'; upBtn.textContent = 'Change photo'; upBtn.style.marginTop = '10px';
-    upBtn.addEventListener('click', () => up.click());
-    up.addEventListener('change', async () => {
-      if (!up.files[0]) return;
-      p.image = await fileToDataUrl(up.files[0]); im.src = p.image; setDirty();
-    });
-    left.append(th, upBtn, up);
+    const set = async f => { const o = await crop('product', 'product-' + p.id, f, safeImg(p.image)); if (o) { p.image = im.src = o; cr.hidden = false; setDirty(); } };
+    const up = picker(set), cr = btn('Crop', 'btn-light', () => set()); cr.hidden = !src;
+    const act0 = document.createElement('div'); act0.className = 'row'; act0.style.cssText = 'margin-top:10px;gap:6px'; act0.append(btn('Change photo', 'btn-light', () => up.click()), cr);
+    left.append(th, act0, up);
 
     const right = document.createElement('div');
     const g1 = document.createElement('div'); g1.className = 'grid';
@@ -204,14 +205,10 @@ function renderFolder() {
     const th = document.createElement('div'); th.className = 'pthumb'; th.style.width = 'min(100%, 300px)'; th.style.height = 'auto'; th.style.aspectRatio = '1 / .92';
     const im = document.createElement('img'); im.alt = ''; const src = safeImg(folder.cards[i]); if (src) im.src = src; th.appendChild(im);
     const cap = document.createElement('p'); cap.className = 'muted-s'; cap.textContent = label;
-    const up = document.createElement('input'); up.type = 'file'; up.accept = 'image/*'; up.hidden = true;
-    const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px';
-    const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn btn-light btn-sm press'; b1.textContent = 'Choose photo';
-    const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-red btn-sm press'; b2.textContent = 'Remove';
-    b1.addEventListener('click', () => up.click());
-    b2.addEventListener('click', () => { folder.cards[i] = ''; im.removeAttribute('src'); setDirty(); });
-    up.addEventListener('change', async () => { if (!up.files[0]) return; folder.cards[i] = await fileToDataUrl(up.files[0], 1200, 500000); im.src = folder.cards[i]; setDirty(); });
-    row.append(b1, b2);
+    im.style.cssText = 'width:100%;height:100%;object-fit:cover';
+    const set = async f => { const o = await crop('side', 'side', f, safeImg(folder.cards[i])); if (o) { folder.cards[i] = o; renderFolder(); setDirty(); } };
+    const up = picker(set), row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px'; row.append(btn('Choose photo', 'btn-light', () => up.click()));
+    if (src) row.append(btn('Crop', 'btn-light', () => set()), btn('Remove', 'btn-red', () => { folder.cards[i] = ''; forgetPhoto('side'); renderFolder(); setDirty(); }));
     wrap.append(cap, th, row, up); cb.appendChild(wrap);
   });
 }
@@ -220,32 +217,24 @@ function renderFolder() {
 const STANDARD = ['assets/field.webp', 'assets/field-tall.webp'];
 function renderHero() {
   const box = $('#f_hero'); box.innerHTML = '';
-  [['photo', 'at', 'Photo', 2000, 640000], ['phone', 'phoneAt', 'Tall photo for phones (optional)', 1400, 330000]].forEach(([key, at, label, max, limit], i) => {
+  [['photo', 'at', 'Photo', 'hero'], ['phone', 'phoneAt', 'Tall photo for phones (optional)', 'heroPhone']].forEach(([key, at, label, place], i) => {
     const wrap = document.createElement('div'), cap = document.createElement('p'); cap.className = 'muted-s'; cap.textContent = label;
     const th = document.createElement('div'); th.className = 'hthumb' + (i ? ' tall' : '');
     const im = document.createElement('img'), dot = document.createElement('i'); im.alt = ''; th.append(im, dot);
     const show = () => {
       const own = safeImg(hero[key]); th.classList.toggle('own', !!own);
       im.src = own || (i && safeImg(hero.photo)) || STANDARD[i]; im.style.opacity = hero.strength / 100;
-      const [x, y] = hero[at]; dot.style.left = x + '%'; dot.style.top = y + '%'; wrap.querySelector('.red').hidden = !own;
+      const [x, y] = hero[at]; dot.style.left = x + '%'; dot.style.top = y + '%';
     };
     th.addEventListener('click', e => {
       if (!safeImg(hero[key])) return;
       const r = im.getBoundingClientRect(), pc = (v, a, l) => Math.round(Math.max(0, Math.min(100, (v - a) / l * 100)));
       hero[at] = [pc(e.clientX, r.left, r.width), pc(e.clientY, r.top, r.height)]; show(); setDirty();
     });
-    const up = document.createElement('input'); up.type = 'file'; up.accept = 'image/*'; up.hidden = true;
-    const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px';
-    const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn btn-light btn-sm press'; b1.textContent = 'Choose photo';
-    const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-red btn-sm press red'; b2.textContent = i ? 'Remove' : 'Use the standard photo';
-    b1.addEventListener('click', () => up.click());
-    b2.addEventListener('click', () => { hero[key] = ''; hero[at] = [50, 50]; renderHero(); setDirty(); });
-    up.addEventListener('change', async () => {
-      if (!up.files[0]) return;
-      try { hero[key] = await fileToDataUrl(up.files[0], max, limit); } catch (x) { alert('That photo could not be opened. Try a JPG or PNG.'); return; }
-      hero[at] = [50, 50]; renderHero(); setDirty();
-    });
-    row.append(b1, b2); wrap.append(cap, th, row, up); box.append(wrap); show();
+    const set = async f => { const o = await crop(place, place, f, safeImg(hero[key])); if (o) { hero[key] = o; hero[at] = [50, 50]; renderHero(); setDirty(); } };
+    const up = picker(set), row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px'; row.append(btn('Choose photo', 'btn-light', () => up.click()));
+    if (safeImg(hero[key])) row.append(btn('Crop', 'btn-light', () => set()), btn(i ? 'Remove' : 'Use the standard photo', 'btn-red', () => { hero[key] = ''; hero[at] = [50, 50]; forgetPhoto(place); renderHero(); setDirty(); }));
+    wrap.append(cap, th, row, up); box.append(wrap); show();
   });
   const bar = $('#f_strength'); bar.value = hero.strength;
   bar.oninput = () => { hero.strength = +bar.value; box.querySelectorAll('img').forEach(im => { im.style.opacity = hero.strength / 100; }); setDirty(); };
@@ -259,11 +248,11 @@ function picker(onPick) {
   i.addEventListener('change', () => { if (i.files[0]) onPick(i.files[0]); i.value = ''; });
   return i;
 }
-async function shopSet(id, file, max, limit) {
-  try { shopPics[id] = await fileToDataUrl(file, max, limit); } catch (x) { alert(`"${file.name}" could not be opened. Try a JPG or PNG.`); return false; }
-  shopNew.add(id); shopGone.delete(id); setDirty(); return true;
+async function shopSet(place, id, file, now = '', count = '') {
+  const o = await crop(place, id, file, now || safeImg(shopPics[id]), count); if (!o) return false;
+  shopPics[id] = o; shopNew.add(id); shopGone.delete(id); setDirty(); return true;
 }
-function shopDrop(id) { delete shopPics[id]; shopNew.delete(id); shopGone.add(id); }
+function shopDrop(id) { forgetPhoto(id); delete shopPics[id]; shopNew.delete(id); shopGone.add(id); }
 function renderShop() {
   const box = $('#sh_front'); box.innerHTML = '';
   const th = document.createElement('div'), im = document.createElement('img'), dot = document.createElement('i'); im.alt = '';
@@ -274,9 +263,9 @@ function renderShop() {
     const r = im.getBoundingClientRect(), pc = (v, a, l) => Math.round(Math.max(0, Math.min(100, (v - a) / l * 100)));
     shop.at = [pc(e.clientX, r.left, r.width), pc(e.clientY, r.top, r.height)]; place(); setDirty();
   });
-  const up = picker(async f => { if (await shopSet('front', f, 1900, 700000)) { shop.front = true; shop.at = [50, 30]; renderShop(); } });
+  const set = async f => { if (await shopSet('front', 'front', f)) { shop.front = true; shop.at = [50, 30]; renderShop(); } }, up = picker(set);
   const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px'; row.append(btn('Choose photo', 'btn-light', () => up.click()));
-  if (shop.front) row.append(btn('Use the standard photo', 'btn-red', () => { shopDrop('front'); shop.front = false; shop.at = [...SHOP.at]; renderShop(); setDirty(); }));
+  if (shop.front) row.append(btn('Crop', 'btn-light', () => set()), btn('Use the standard photo', 'btn-red', () => { shopDrop('front'); shop.front = false; shop.at = [...SHOP.at]; renderShop(); setDirty(); }));
   box.append(th, row, up);
   $('#sh_note').replaceChildren(field('Line under the address', shop.note, v => shop.note = v, { attrs: { maxlength: 60 } }));
 
@@ -284,12 +273,12 @@ function renderShop() {
   shop.items.forEach((x, i) => {
     const c = document.createElement('div'), t = document.createElement('div'), p = document.createElement('img');
     t.className = 'pthumb'; p.alt = ''; p.src = safeImg(x.std) || safeImg(shopPics[x.id]); t.append(p);
-    const pick = picker(async f => { if (await shopSet(x.id, f, 1100, 420000)) { delete x.std; renderShop(); } });
+    const set = async f => { if (await shopSet('counter', x.id, f, safeImg(x.std))) { delete x.std; renderShop(); } }, pick = picker(set);
     const move = n => { shop.items.splice(i, 1); shop.items.splice(i + n, 0, x); renderShop(); setDirty(); };
     const r = document.createElement('div'); r.className = 'row';
     const l = btn('←', 'btn-light', () => move(-1)), g = btn('→', 'btn-light', () => move(1)); l.setAttribute('aria-label', 'Move earlier'); g.setAttribute('aria-label', 'Move later');
     l.disabled = !i; g.disabled = i === shop.items.length - 1;
-    r.append(btn('Change', 'btn-light', () => pick.click()), l, g, btn('Remove', 'btn-red', () => { if (!x.std) shopDrop(x.id); shop.items.splice(i, 1); renderShop(); setDirty(); }));
+    r.append(btn('Change', 'btn-light', () => pick.click()), btn('Crop', 'btn-light', () => set()), l, g, btn('Remove', 'btn-red', () => { if (!x.std) shopDrop(x.id); shop.items.splice(i, 1); renderShop(); setDirty(); }));
     c.append(t, field('Words under the photo', x.text, v => x.text = v, { attrs: { maxlength: 60 } }), r, pick); list.append(c);
   });
   $('#sh_add').disabled = shop.items.length >= 12;
@@ -297,8 +286,10 @@ function renderShop() {
 $('#sh_add').addEventListener('click', () => $('#sh_file').click());
 $('#sh_file').addEventListener('change', async e => {
   const files = [...e.target.files].slice(0, 12 - shop.items.length); e.target.value = '';
-  for (const f of files) { const id = slug('photo'); if (await shopSet(id, f, 1100, 420000)) shop.items.push({ id, text: '' }); }
-  renderShop();
+  for (const [n, f] of files.entries()) {
+    const id = slug('photo');
+    if (await shopSet('counter', id, f, '', files.length > 1 ? `Photo ${n + 1} of ${files.length}` : '')) { shop.items.push({ id, text: '' }); renderShop(); }
+  }
 });
 
 /* ---------- story and contact photos ---------- */
@@ -318,14 +309,14 @@ function renderPages() {
     });
     th.append(b);
   });
-  const up = picker(async f => { if (await shopSet('page-story', f, 2000, 700000)) { st.own = true; renderPages(); } });
+  const set = async f => { if (await shopSet('story', 'page-story', f)) { st.own = true; renderPages(); } }, up = picker(set);
   const row = document.createElement('div'); row.className = 'row'; row.style.margin = '10px 0 14px'; row.append(btn('Choose photo', 'btn-light', () => up.click()));
-  if (st.own) row.append(btn('Use the standard photo', 'btn-red', () => { shopDrop('page-story'); st.own = false; st.spots = [...PAGES.story.spots]; renderPages(); setDirty(); }));
+  if (st.own) row.append(btn('Crop', 'btn-light', () => set()), btn('Use the standard photo', 'btn-red', () => { shopDrop('page-story'); st.own = false; st.spots = [...PAGES.story.spots]; renderPages(); setDirty(); }));
   const key = document.createElement('p'); key.className = 'muted-s'; key.textContent = '1 Only two ingredients, 2 Golden from cooking, 3 Cut by hand';
   box.append(th, row, up, toggle('Show the plus signs with notes', st.notes, v => { st.notes = v; mark(); }), key);
 
   const ct = pages.contact, cb = $('#pg_contact'); cb.innerHTML = '';
-  [['own', 'at', 'page-contact', 'Photo', 2000, 700000], ['phone', 'phoneAt', 'page-contact-phone', 'Tall photo for phones (optional)', 1400, 330000]].forEach(([on, at, id, label, max, limit], i) => {
+  [['own', 'at', 'page-contact', 'Photo', 'contact'], ['phone', 'phoneAt', 'page-contact-phone', 'Tall photo for phones (optional)', 'contactPhone']].forEach(([on, at, id, label, slot], i) => {
     const wrap = document.createElement('div'), cap = document.createElement('p'); cap.className = 'muted-s'; cap.textContent = label;
     const t = document.createElement('div'), pic = document.createElement('img'), dot = document.createElement('i'); pic.alt = '';
     t.className = 'hthumb' + (i ? ' tall' : '') + (ct[on] ? ' own' : ''); t.append(pic, dot);
@@ -336,9 +327,9 @@ function renderPages() {
       const r = pic.getBoundingClientRect(), pc = (v, a, l) => Math.round(Math.max(0, Math.min(100, (v - a) / l * 100)));
       ct[at] = [pc(e.clientX, r.left, r.width), pc(e.clientY, r.top, r.height)]; place(); setDirty();
     });
-    const pk = picker(async f => { if (await shopSet(id, f, max, limit)) { ct[on] = true; ct[at] = [50, 50]; renderPages(); } });
+    const set = async f => { if (await shopSet(slot, id, f)) { ct[on] = true; ct[at] = [50, 50]; renderPages(); } }, pk = picker(set);
     const r2 = document.createElement('div'); r2.className = 'row'; r2.style.marginTop = '8px'; r2.append(btn('Choose photo', 'btn-light', () => pk.click()));
-    if (ct[on]) r2.append(btn(i ? 'Remove' : 'Use the standard photo', 'btn-red', () => { shopDrop(id); ct[on] = false; ct[at] = [50, 50]; renderPages(); setDirty(); }));
+    if (ct[on]) r2.append(btn('Crop', 'btn-light', () => set()), btn(i ? 'Remove' : 'Use the standard photo', 'btn-red', () => { shopDrop(id); ct[on] = false; ct[at] = [50, 50]; renderPages(); setDirty(); }));
     wrap.append(cap, t, r2, pk); cb.append(wrap);
   });
   const bar = $('#pg_strength'); bar.value = ct.strength;
