@@ -7,7 +7,7 @@
 <title>Admin | Siyanaa Foods</title>
 <link rel="icon" href="assets/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227k">
+<link rel="stylesheet" href="css/style.css?v=20261227l">
 <style>
   .topbar { position: sticky; top: 0; z-index: 9; display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #efefeff2; }
   .brand img { height: 42px; }
@@ -45,7 +45,14 @@
 .hthumb{position:relative;border-radius:16px;overflow:hidden;background:#f6f8f8;line-height:0;width:fit-content;max-width:100%}.hthumb img{display:block;max-width:100%;height:210px;width:auto;object-fit:cover}.hthumb i{display:none;position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #0007,0 2px 8px #0005;pointer-events:none}.hthumb.own{cursor:crosshair}.hthumb.own i{display:block}
 .spotp{position:relative;width:min(100%,560px);aspect-ratio:1.5038;border-radius:16px;overflow:hidden;background:#e3ebf5}.spotp img{width:100%;height:100%;object-fit:cover;display:block}.spotp b{position:absolute;width:36px;height:36px;margin:-18px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#1b1b1b;font-weight:600;font-size:16px;box-shadow:0 4px 14px #0006;touch-action:none;user-select:none}.spotp.own b{cursor:grab}.spotp.plain b{display:none}
 .shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 16px}.shgrid .pthumb{width:100%;height:auto;aspect-ratio:1/1.06;margin-bottom:10px}.shgrid .pthumb img{width:100%;height:100%;object-fit:cover}.shgrid .row{margin-top:8px;gap:6px}.shgrid .btn-sm{padding:0 13px}
-.fld input[type=range]{padding:0;accent-color:#1b1b1b}
+.fld input[type=range],.crop-z input{padding:0;accent-color:#1b1b1b}
+.crop{border:0;margin:auto;padding:22px;width:min(760px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);border-radius:32px;background:#fff;color:var(--ink);box-sizing:border-box;overflow:auto;overscroll-behavior:contain}.crop[open]{display:flex;flex-direction:column;gap:14px}.crop::backdrop{background:#1b1b1bb3}
+.crop h2{margin:0;font-size:24px;letter-spacing:-.035em;display:flex;justify-content:space-between;align-items:baseline;gap:12px}.crop h2 small{font:500 15px var(--sans);letter-spacing:-.01em;color:var(--ink2)}
+.crop-s{position:relative;flex:1 1 440px;min-height:220px;height:440px;border-radius:20px;overflow:hidden;background:#e9e9e9;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline:0}.crop-s.held{cursor:grabbing}.crop-s img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}
+.crop-f{position:absolute;left:50%;top:50%;translate:-50% -50%;border-radius:6px;box-shadow:0 0 0 2px #fff,0 0 0 9999px #f3f3f3c9;pointer-events:none}.crop-f::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .2s;background:linear-gradient(#fffc,#fffc) 33.33% 0/1px 100% no-repeat,linear-gradient(#fffc,#fffc) 66.66% 0/1px 100% no-repeat,linear-gradient(#fffc,#fffc) 0 33.33%/100% 1px no-repeat,linear-gradient(#fffc,#fffc) 0 66.66%/100% 1px no-repeat}.crop-s.held .crop-f::before{opacity:1}.crop-s:focus-visible .crop-f{outline:3px solid #2f7cf6;outline-offset:3px}
+.crop-c{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding:0 22px;flex:none}.crop-c button{flex:none;min-height:44px;padding:0 16px;border-radius:99px;background:#f1f1f1;font-weight:500;font-size:15px;transition:background .2s,color .2s}.crop-c button.on{background:var(--ink);color:#fff}
+.crop-z{display:flex;align-items:center;gap:14px;font-weight:500;font-size:15px}.crop-z input{flex:1;height:32px}.crop p{margin:0;min-height:2.8em}.crop p.warn{color:#a4460b}.crop-b{display:flex;justify-content:flex-end;gap:10px}.crop-b .btn{min-height:50px}
+@media(max-width:640px){.crop{padding:16px;border-radius:26px}.crop-c{margin:0 -16px;padding:0 16px}.crop-s{height:52dvh;flex-basis:52dvh}.crop-b .btn{flex:1}}
 </style>
 </head>
 <body>
@@ -117,7 +124,7 @@
     <section data-pane="shop" hidden>
       <div class="card">
         <h2>Shopfront photo</h2>
-        <p class="muted-s" style="margin:-6px 0 16px">The big photo at the top of the Our shop page. A wide photo works best. After choosing your own photo, click the part of it that must always stay visible.</p>
+        <p class="muted-s" style="margin:-6px 0 16px">The big photo at the top of the Our shop page. After choosing your own photo, click the part of it that must always stay visible.</p>
         <div id="sh_front"></div>
         <div id="sh_note" style="margin-top:18px;max-width:420px"></div>
       </div>
@@ -132,7 +139,7 @@
     <section data-pane="pages" hidden>
       <div class="card">
         <h2>Our story photo</h2>
-        <p class="muted-s" style="margin:-6px 0 16px">The big photo at the top of the Our story page. A wide photo with the main thing in the middle works best. On your own photo you can drag the three plus signs to where they belong.</p>
+        <p class="muted-s" style="margin:-6px 0 16px">The big photo at the top of the Our story page. On your own photo you can drag the three plus signs to where they belong.</p>
         <div id="pg_story"></div>
       </div>
       <div class="card">
@@ -174,6 +181,6 @@
   </div>
 </div>
 
-<script type="module" src="js/admin.js?v=20261227k"></script>
+<script type="module" src="js/admin.js?v=20261227l"></script>
 </body>
 </html>
