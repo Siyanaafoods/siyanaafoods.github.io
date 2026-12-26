@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only these sign-in emails can change the website. Put the shop owner's email here.
+    function isOwner() {
+      return request.auth != null && request.auth.token.email in ['OWNER_EMAIL@example.com'];
+    }
+
+    // Anyone can read products, settings and reviews (the website needs them).
+    match /products/{id} { allow read: if true; allow write: if isOwner(); }
+    match /reviews/{id}  { allow read: if true; allow write: if isOwner(); }
+    match /site/{id}     { allow read: if true; allow write: if isOwner(); }
+
+    // Everything else is closed.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

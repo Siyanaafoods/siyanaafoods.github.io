@@ -1,0 +1,40 @@
+# Siyanaa Foods website
+
+Static site for GitHub Pages. Upload everything in this folder to the repository root and turn on Pages (Settings › Pages › Deploy from branch › `main` / root).
+
+| Page | What it is |
+|---|---|
+| `index.html` | The website: Home, Story, Order (cart + WhatsApp), FAQ, Contact. |
+| `admin.html` | Owner page: prices, discounts, bulk discount, products, home photos, banner, delivery note, reviews. Not linked from the site. |
+
+## Ordering
+Customers add items to the cart, fill in name / phone / address, and press **Send order on WhatsApp**. WhatsApp opens with the full order (order number, items, discounts, total, details) ready to send to **+94 76 312 2685**. The number can be changed in admin.
+
+## Admin (Firebase)
+Until `js/firebase-config.js` is filled in, the site shows the default product (Milk Toffees, Rs 250) from `js/store.js`, and `admin.html` shows the setup steps:
+
+1. console.firebase.google.com › create a project.
+2. Firestore Database › create (production mode).
+3. Authentication › enable Email/Password › add the owner's account.
+4. Firestore › Rules › paste `firestore.rules` with the owner's email in it › Publish.
+5. Project settings › add a Web app › copy the config into `js/firebase-config.js`.
+6. Authentication › Settings › Authorized domains › add the `github.io` domain.
+7. Open `admin.html`, sign in, press **Save** once to publish the default product.
+
+The Firebase web config is not a secret; the Firestore rules are what stop other people editing. Product photos uploaded in admin are shrunk and stored in Firestore (no paid Storage plan needed).
+
+## Preview locally
+The site uses JavaScript modules, so open it through a local server, not by double-clicking:
+
+```
+python -m http.server 8781
+```
+then visit http://localhost:8781.
+
+## Assets
+- `assets/milk-toffee-packet.webp`: packet photo with a clear background. Used on the home and order pages, and for any product without its own photo. `js/packet.js` makes it sway.
+- `assets/field.webp`, `assets/field-tall.webp`: the cows behind the landing page (the tall one is for phones). To change the photo, replace both.
+- `assets/toffee-closeup.jpg`, `assets/toffee1.webp`, `assets/toffee2.webp`: reference toffee photos and cut-outs. Replace with the shop's own photos.
+- The phone number for calls and the address are typed in `index.html`. The WhatsApp number comes from admin.
+
+After changing `css/style.css` or `js/app.js`, change the `?v=` number in `index.html` so visitors get the new file.

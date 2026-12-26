@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin | Siyanaa Foods</title>
+<link rel="icon" href="assets/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261226f">
+<style>
+  .topbar { position: sticky; top: 0; z-index: 9; display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #efefeff2; }
+  .brand img { height: 42px; }
+  .adm { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+  .adm h1 { font-size: 48px; margin: 0 0 10px; }
+  .card { background: #fff; border-radius: 28px; padding: 28px; margin-top: 18px; }
+  .card h2 { margin: 0 0 16px; font-size: 24px; letter-spacing: -.035em; }
+  .fld { margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .row { display: flex; justify-content: flex-start; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 99px; background: #e2e2e2; margin-top: 18px; }
+  .tabs button { min-height: 44px; padding: 0 18px; border-radius: 99px; font-weight: 500; font-size: 15px; color: var(--ink2); }
+  .tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  .pcard { display: grid; grid-template-columns: 140px 1fr; gap: 24px; }
+  #addProduct, #addReview { background: #fff; }
+  @media (max-width: 640px) { .pcard { grid-template-columns: 1fr; } .tabs { display: flex; overflow-x: auto; } .tabs button { padding: 0 13px; } }
+  .pthumb { width: 120px; height: 120px; border-radius: 20px; background: #f2f2f5; display: grid; place-items: center; overflow: hidden; }
+  .pthumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .tog { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; cursor: pointer; }
+  .tog input { width: 20px; height: 20px; accent-color: #1d1d1f; }
+  .btn-sm { min-height: 44px; padding: 0 16px; font-size: 15px; }
+  .btn-light, .btn-light:hover { background: #f1f1f1; color: var(--ink); }
+  .btn-red, .btn-red:hover { background: #fff0f0; color: #d23b3b; }
+  .note { padding: 14px 18px; border-radius: 16px; background: #fff7e6; color: #7a5200; font-size: 15px; }
+  .note.ok { background: #e7f8ec; color: #1d6b35; }
+  .note.err { background: #ffecec; color: #b42318; }
+  .muted-s { color: var(--ink2); font-size: 13px; }
+  .save-bar { position: sticky; bottom: 16px; z-index: 5; margin-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; border-radius: 99px; background: var(--ink); color: #fff; box-shadow: var(--shadow-lg); }
+  .save-bar .btn { background: #fff; color: var(--ink); min-height: 44px; }
+  .final { font-weight: 700; }
+  ol.setup { list-style: decimal; padding-left: 24px; margin-top: 18px; } ol.setup li { margin-bottom: 8px; padding-left: 6px; }
+  .tabs button { white-space: nowrap; }
+  code { background: #f1f2f5; padding: 2px 6px; border-radius: 6px; font-size: 14px; }
+  pre { background: #1d1d1f; color: #e5e5ea; padding: 16px; border-radius: 16px; overflow: auto; font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a href="index.html" class="brand"><img src="assets/logo.png" alt="Siyanaa Foods"></a>
+  <div class="row"><span class="muted-s" id="who"></span><button class="btn btn-light btn-sm press" id="logout" hidden>Sign out</button></div>
+</header>
+
+<div class="adm">
+  <h1>Admin</h1>
+  <p class="muted">Change prices, discounts and products. Saved changes show on the website straight away.</p>
+
+  <!-- Firebase not configured -->
+  <div class="card" id="setup" hidden>
+    <h2>Connect Firebase first</h2>
+    <p class="note">This page needs a Firebase project to save changes. Until then, the website shows the default product (Milk Toffees, Rs 250).</p>
+    <ol class="setup">
+      <li>Go to <b>console.firebase.google.com</b> and create a project (Google Analytics not needed).</li>
+      <li><b>Build › Firestore Database</b> › Create database (production mode, region <code>asia-south1</code>).</li>
+      <li><b>Build › Authentication</b> › Get started › enable <b>Email/Password</b>. Under <b>Users</b>, add the shop owner's email and a strong password.</li>
+      <li><b>Firestore › Rules</b>: paste the rules from <code>firestore.rules</code> (put the owner's email in it) and Publish.</li>
+      <li><b>Project settings › Your apps</b> › add a Web app, copy the <code>firebaseConfig</code> values into <code>js/firebase-config.js</code>.</li>
+      <li><b>Authentication › Settings › Authorized domains</b>: add your GitHub Pages domain (e.g. <code>yourname.github.io</code>).</li>
+      <li>Upload the changed file to GitHub, open this page again and sign in.</li>
+    </ol>
+  </div>
+
+  <!-- Login -->
+  <div class="card" id="login" hidden>
+    <h2>Sign in</h2>
+    <form id="loginForm" class="grid" style="max-width:520px">
+      <label class="fld"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
+      <label class="fld"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+      <div><button class="btn btn-dark press" type="submit">Sign in</button></div>
+    </form>
+    <p class="note err" id="loginErr" hidden></p>
+  </div>
+
+  <!-- Editor -->
+  <div id="editor" hidden>
+    <div class="tabs" role="tablist">
+      <button class="on" data-pane="products">Products</button>
+      <button data-pane="folder">Home photos</button>
+      <button data-pane="settings">Settings</button>
+      <button data-pane="reviews">Reviews</button>
+    </div>
+
+    <section data-pane="products">
+      <div id="plist"></div>
+      <div class="row" style="margin-top:16px"><button class="btn btn-light press" id="addProduct">+ Add product</button></div>
+    </section>
+
+    <section data-pane="folder" hidden>
+      <div class="card">
+        <h2>Home page photos</h2>
+        <p class="muted-s" style="margin:-6px 0 16px">The three small photos inside the big sentence on the home page. Leave one empty to use the standard photo.</p>
+        <div class="grid" id="f_cards"></div>
+      </div>
+    </section>
+
+    <section data-pane="settings" hidden>
+      <div class="card">
+        <h2>Ordering</h2>
+        <div class="grid">
+          <label class="fld"><span>WhatsApp number (with country code, no +)</span><input id="s_whatsapp" inputmode="numeric" placeholder="94763122685"></label>
+          <label class="fld"><span>Currency label</span><input id="s_currency" placeholder="Rs"></label>
+          <label class="fld"><span>Bulk discount: minimum packets</span><input id="s_bulkMinQty" type="number" min="0" placeholder="0 = off"></label>
+          <label class="fld"><span>Bulk discount: % off</span><input id="s_bulkPercent" type="number" min="0" max="90" placeholder="0 = off"></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Messages</h2>
+        <div class="grid">
+          <label class="fld"><span>Top banner</span><input id="s_announcement_en" placeholder="e.g. 10% off this weekend"></label>
+          <label class="fld"><span>Delivery note</span><textarea id="s_deliveryNote_en" rows="2"></textarea></label>
+          <label class="fld"><span>Hours (Contact page)</span><input id="s_hoursTitle" placeholder="Any time"></label>
+          <label class="fld"><span>Hours note</span><input id="s_hoursNote" placeholder="We reply during the day"></label>
+        </div>
+      </div>
+    </section>
+
+    <section data-pane="reviews" hidden>
+      <p class="muted" style="margin-top:16px">Only add real reviews from customers (with their permission). The reviews section stays hidden while this list is empty.</p>
+      <div id="rlist"></div>
+      <div class="row" style="margin-top:16px"><button class="btn btn-light press" id="addReview">+ Add review</button></div>
+    </section>
+
+    <div class="save-bar"><span id="status">No unsaved changes</span><button class="btn press" id="saveBtn">Save changes</button></div>
+  </div>
+</div>
+
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>
