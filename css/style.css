@@ -457,3 +457,4 @@ a.hb:active{scale:.95}@media(hover:hover){a.hb:hover{scale:1.04}}
 @media(max-width:480px){.hi-f{width:100%}.hi-f img{object-position:50% 100%}}
 @media(prefers-reduced-motion:reduce){.hb,.hi .cow2{animation:none}}
 @media(min-width:600px) and (max-width:860px){.hi-s{grid-template-columns:1fr 1fr}.hb.h3::after{display:none}.hi .cow2{grid-column:1/-1}}
+.cow.wait svg,.cow2.wait svg{opacity:0}.hi .cow2.wait{animation:none}
