@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227g';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO } from './store.js?v=20261227g';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227h';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO } from './store.js?v=20261227h';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

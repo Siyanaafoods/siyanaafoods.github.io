@@ -1,5 +1,5 @@
 // Movement for the site. Everything here is decoration: ordering works without it.
-import { makePacket } from './packet.js?v=20261227g';
+import { makePacket } from './packet.js?v=20261227h';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -85,7 +85,10 @@ const EYES = `<svg viewBox="0 0 779 900" aria-hidden="true"><defs><clipPath id="
 <g clip-path="url(#eL)"><g class="pup" data-r="5 7"><ellipse cx="188" cy="209.500" rx="15.500" ry="25.500" transform="rotate(6 188 209.500)"/><path d="M178 213c0 22 14 24 18 6-5 7-13 6-18-6z" fill="#3d3d3d"/><ellipse cx="192" cy="200" rx="5.500" ry="8" fill="#fff"/><circle cx="193.500" cy="213" r="1.500" fill="#fff"/></g><rect class="lid" x="160" y="160" width="56" height="80" fill="#3f3f3f"/></g>
 <g clip-path="url(#eR)"><g class="pup" data-r="8 10"><ellipse cx="370.500" cy="238.500" rx="23.500" ry="34"/><path d="M354 241c0 34 32 34 32 0-6 22-26 22-32 0z" fill="#3d3d3d"/><ellipse cx="379" cy="228" rx="7" ry="10" fill="#fff"/><circle cx="363" cy="242" r="1.800" fill="#fff"/></g><rect class="lid" x="332" y="178" width="78" height="106" fill="#3f3f3f"/></g></g></svg>`;
 const cows = $$('[data-cow]');
-cows.forEach((c, k) => { c.innerHTML = EYES.replace(/\be([LR])\b/g, `e$1${k}`); });
+cows.forEach((c, k) => { c.innerHTML = EYES.replace(/\be([LR])\b/g, `e$1${k}`);  c.classList.add('wait'); });
+// the eyes are drawn on top of the picture, so nothing shows until the picture is here
+const cowPic = new Image(); cowPic.src = 'assets/cow-eyes.webp';
+cowPic.decode().then(() => cows.forEach(c => c.classList.remove('wait')), () => {});
 function look(x, y) {
   cows.forEach(c => {
     if (!c.offsetWidth) return;
