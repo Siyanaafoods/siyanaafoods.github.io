@@ -1,6 +1,6 @@
 // Data layer: products, settings and reviews from Firebase Firestore,
 // falling back to these defaults when Firebase isn't set up yet.
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227h';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227i';
 
 export const FB_VERSION = '10.12.2';
 export const fbReady = () => !!FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
@@ -125,4 +125,31 @@ export async function loadHero() {
   const d = await fs.getDoc(fs.doc(db, 'site', 'hero')), raw = d.exists() ? d.data() : {};
   try { localStorage.setItem(HERO_KEY, JSON.stringify(raw)); } catch (e) { try { localStorage.removeItem(HERO_KEY); } catch (x) { /* ignore */ } }
   return { ...HERO, ...raw };
+}
+
+/* the shop page: one small list (words, order, which photos are the shop's own).
+   Every own photo is a document of its own, "shop-<id>", read only when somebody opens the page. */
+const SHOP_KEY = 'siyanaa-shop-v1';
+export const SHOP = {
+  front: false, at: [50, 0], note: 'Look for the big wooden sign',
+  items: [
+    { id: 'toffees', text: 'Milk toffees', std: 'assets/shop-toffees.webp' },
+    { id: 'curd', text: 'Curd in clay pots', std: 'assets/shop-curd.webp' },
+    { id: 'treacle', text: 'Coconut treacle', std: 'assets/shop-treacle.webp' },
+  ],
+};
+export function cachedShop() {
+  try { const c = JSON.parse(localStorage.getItem(SHOP_KEY)); if (c) return { ...SHOP, ...c }; } catch (e) { /* ignore */ }
+  return { ...SHOP };
+}
+export async function loadShop() {
+  const { fs, db } = await firebase();
+  const d = await fs.getDoc(fs.doc(db, 'site', 'shop')), raw = d.exists() ? d.data() : {};
+  try { localStorage.setItem(SHOP_KEY, JSON.stringify(raw)); } catch (e) { /* ignore */ }
+  return { ...SHOP, ...raw };
+}
+export async function shopPhoto(id) {
+  const { fs, db } = await firebase();
+  const d = await fs.getDoc(fs.doc(db, 'site', 'shop-' + id));
+  return d.exists() ? safeImg(d.data().photo) : '';
 }

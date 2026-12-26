@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227h';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO } from './store.js?v=20261227h';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227i';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP } from './store.js?v=20261227i';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -7,6 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let fs, db, auth, authMod;
 let products = [], reviews = [], settings = {}, folder = {}, hero = {};
 let removedP = new Set(), removedR = new Set();
+let shop = {}, shopPics = {};                       // own shop photos by id
+const shopNew = new Set(), shopGone = new Set();     // which photo documents to write or remove
 let dirty = false;
 
 function setDirty(v = true) {
@@ -45,13 +47,20 @@ $('#loginForm').addEventListener('submit', async e => {
 $('#logout').addEventListener('click', () => authMod.signOut(auth));
 
 async function load() {
-  const [p, s, r, f, h] = await Promise.all([
+  const [p, s, r, f, h, sh] = await Promise.all([
     fs.getDocs(fs.collection(db, 'products')),
     fs.getDoc(fs.doc(db, 'site', 'settings')),
     fs.getDocs(fs.collection(db, 'reviews')),
     fs.getDoc(fs.doc(db, 'site', 'folder')),
     fs.getDoc(fs.doc(db, 'site', 'hero')),
+    fs.getDoc(fs.doc(db, 'site', 'shop')),
   ]);
+  shop = { ...SHOP, ...(sh.exists() ? sh.data() : {}) };
+  shop.items = shop.items.map(x => ({ ...x })); shop.at = [...shop.at];
+  shopPics = {}; shopNew.clear(); shopGone.clear();
+  await Promise.all([...(shop.front ? ['front'] : []), ...shop.items.filter(x => !x.std).map(x => x.id)].map(async id => {
+    const o = await fs.getDoc(fs.doc(db, 'site', 'shop-' + id)); shopPics[id] = o.exists() ? o.data().photo : '';
+  }));
   folder = { ...DEFAULTS.folder, ...(f.exists() ? f.data() : {}) };
   folder.cards = [0, 1, 2].map(i => (folder.cards || [])[i] || '');
   hero = { ...HERO, ...(h.exists() ? h.data() : {}) };
@@ -61,7 +70,7 @@ async function load() {
   removedP.clear(); removedR.clear();
   const firstRun = !products.length;
   if (firstRun) products = DEFAULTS.products.map(x => ({ ...x }));
-  renderProducts(); renderSettings(); renderReviews(); renderFolder(); renderHero();
+  renderProducts(); renderSettings(); renderReviews(); renderFolder(); renderHero(); renderShop();
   setDirty(firstRun);
   if (firstRun) $('#status').textContent = 'First time: press Save to publish the default product';
 }
@@ -239,6 +248,55 @@ function renderHero() {
   bar.oninput = () => { hero.strength = +bar.value; box.querySelectorAll('img').forEach(im => { im.style.opacity = hero.strength / 100; }); setDirty(); };
 }
 
+/* ---------- shop page photos ---------- */
+const btn = (text, cls, onClick) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn ${cls} btn-sm press`; b.textContent = text; b.addEventListener('click', onClick); return b; };
+function picker(onPick) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.hidden = true;
+  i.addEventListener('change', () => { if (i.files[0]) onPick(i.files[0]); i.value = ''; });
+  return i;
+}
+async function shopSet(id, file, max, limit) {
+  try { shopPics[id] = await fileToDataUrl(file, max, limit); } catch (x) { alert(`"${file.name}" could not be opened. Try a JPG or PNG.`); return false; }
+  shopNew.add(id); shopGone.delete(id); setDirty(); return true;
+}
+function shopDrop(id) { delete shopPics[id]; shopNew.delete(id); shopGone.add(id); }
+function renderShop() {
+  const box = $('#sh_front'); box.innerHTML = '';
+  const th = document.createElement('div'), im = document.createElement('img'), dot = document.createElement('i'); im.alt = '';
+  th.className = 'hthumb' + (shop.front ? ' own' : ''); im.src = (shop.front && safeImg(shopPics.front)) || 'assets/shop-front-s.webp'; th.append(im, dot);
+  const place = () => { dot.style.left = shop.at[0] + '%'; dot.style.top = shop.at[1] + '%'; }; place();
+  th.addEventListener('click', e => {
+    if (!shop.front) return;
+    const r = im.getBoundingClientRect(), pc = (v, a, l) => Math.round(Math.max(0, Math.min(100, (v - a) / l * 100)));
+    shop.at = [pc(e.clientX, r.left, r.width), pc(e.clientY, r.top, r.height)]; place(); setDirty();
+  });
+  const up = picker(async f => { if (await shopSet('front', f, 1900, 700000)) { shop.front = true; shop.at = [50, 30]; renderShop(); } });
+  const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px'; row.append(btn('Choose photo', 'btn-light', () => up.click()));
+  if (shop.front) row.append(btn('Use the standard photo', 'btn-red', () => { shopDrop('front'); shop.front = false; shop.at = [...SHOP.at]; renderShop(); setDirty(); }));
+  box.append(th, row, up);
+  $('#sh_note').replaceChildren(field('Line under the address', shop.note, v => shop.note = v, { attrs: { maxlength: 60 } }));
+
+  const list = $('#sh_items'); list.innerHTML = '';
+  shop.items.forEach((x, i) => {
+    const c = document.createElement('div'), t = document.createElement('div'), p = document.createElement('img');
+    t.className = 'pthumb'; p.alt = ''; p.src = safeImg(x.std) || safeImg(shopPics[x.id]); t.append(p);
+    const pick = picker(async f => { if (await shopSet(x.id, f, 1100, 420000)) { delete x.std; renderShop(); } });
+    const move = n => { shop.items.splice(i, 1); shop.items.splice(i + n, 0, x); renderShop(); setDirty(); };
+    const r = document.createElement('div'); r.className = 'row';
+    const l = btn('←', 'btn-light', () => move(-1)), g = btn('→', 'btn-light', () => move(1)); l.setAttribute('aria-label', 'Move earlier'); g.setAttribute('aria-label', 'Move later');
+    l.disabled = !i; g.disabled = i === shop.items.length - 1;
+    r.append(btn('Change', 'btn-light', () => pick.click()), l, g, btn('Remove', 'btn-red', () => { if (!x.std) shopDrop(x.id); shop.items.splice(i, 1); renderShop(); setDirty(); }));
+    c.append(t, field('Words under the photo', x.text, v => x.text = v, { attrs: { maxlength: 60 } }), r, pick); list.append(c);
+  });
+  $('#sh_add').disabled = shop.items.length >= 12;
+}
+$('#sh_add').addEventListener('click', () => $('#sh_file').click());
+$('#sh_file').addEventListener('change', async e => {
+  const files = [...e.target.files].slice(0, 12 - shop.items.length); e.target.value = '';
+  for (const f of files) { const id = slug('photo'); if (await shopSet(id, f, 1100, 420000)) shop.items.push({ id, text: '' }); }
+  renderShop();
+});
+
 /* ---------- reviews ---------- */
 function renderReviews() {
   const box = $('#rlist'); box.innerHTML = '';
@@ -275,9 +333,12 @@ $('#saveBtn').addEventListener('click', async () => {
     b.set(fs.doc(db, 'site', 'settings'), settings);
     b.set(fs.doc(db, 'site', 'folder'), { cards: folder.cards });
     b.set(fs.doc(db, 'site', 'hero'), hero);
+    b.set(fs.doc(db, 'site', 'shop'), shop);
+    shopNew.forEach(id => b.set(fs.doc(db, 'site', 'shop-' + id), { photo: shopPics[id] }));
+    shopGone.forEach(id => b.delete(fs.doc(db, 'site', 'shop-' + id)));
     await b.commit();
     products.forEach(p => delete p._saved); reviews.forEach(r => delete r._saved);
-    removedP.clear(); removedR.clear();
+    removedP.clear(); removedR.clear(); shopNew.clear(); shopGone.clear();
     setDirty(false);
   } catch (e) {
     console.error(e);

@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227h';
-import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227h';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero } from './store.js?v=20261227h';
+import { STRINGS } from './i18n.js?v=20261227i';
+import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227i';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero, SHOP as DEFAULT_SHOP, cachedShop, loadShop, shopPhoto } from './store.js?v=20261227i';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -19,7 +19,7 @@ const waNumber = () => String(data.settings.whatsapp || DEFAULTS.settings.whatsa
 const packets = n => `${n} ${n === 1 ? 'packet' : 'packets'}`;
 
 /* ---------------- tabs ---------------- */
-const TITLES = { home: 'Milk toffees made with only milk and sugar', story: 'Our story', order: 'Order', faq: 'FAQ', contact: 'Contact' };
+const TITLES = { home: 'Milk toffees made with only milk and sugar', story: 'Our story', shop: 'Our shop', order: 'Order', faq: 'FAQ', contact: 'Contact' };
 let current = null;
 const phone = matchMedia('(max-width:860px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 let leaving = [];
@@ -36,10 +36,11 @@ function showTab(name, { scroll = true, instant = false } = {}) {
   markMenu();
   const swap = () => {
     $$('.tab').forEach(s => { s.hidden = s.id !== `tab-${name}`; });
-    $('#foot').classList.toggle('slim', name === 'order' || name === 'contact');
+    $('#foot').classList.toggle('slim', name === 'order' || name === 'contact' || name === 'shop');
     document.title = `${name === 'home' ? 'Siyanaa Foods' : TITLES[name]} | ${name === 'home' ? TITLES.home : 'Siyanaa Foods'}`;
     if (scroll) scrollTo(0, 0);
     tabChanged(name);
+    if (name === 'shop') openShop();
   };
   if (!soft) { closeMenu(); document.body.classList.remove('away'); swap(); return; }
   const hold = open ? 190 : 0, gone = open ? 240 : 190;
@@ -243,6 +244,36 @@ function renderPile() {
   if (own) im.src = own;
   im.hidden = !own; $('#pile').classList.toggle('photo', !!own);
 }
+
+/* the shop page. The list comes first; photos are fetched when the page is opened. */
+let shop = fbReady() ? cachedShop() : { ...DEFAULT_SHOP }, shopNow = '', shopSeen = false;
+const shopPics = new Map(), ownPic = id => { if (!shopPics.has(id)) shopPics.set(id, shopPhoto(id)); return shopPics.get(id); };
+const shopList = fbReady() ? Promise.race([loadShop().then(d => { shop = d; if (shopSeen) drawShop(); }).catch(() => {}), new Promise(r => setTimeout(r, 500))]) : Promise.resolve();
+async function reveal(box, im, src) {
+  if (src) { im.removeAttribute('srcset'); im.src = src; }
+  try { await im.decode(); } catch (e) { /* shown anyway */ }
+  box.classList.remove('wait');
+}
+function drawShop() {
+  const key = JSON.stringify(shop); if (key === shopNow) return; shopNow = key;
+  $('#shopNote').textContent = shop.note || '';
+  const front = $('#shopFront'), im = $('img', front);
+  if (shop.front) {
+    front.classList.add('wait'); front.style.setProperty('--at', `${+shop.at[0] || 0}% ${+shop.at[1] || 0}%`);
+    ownPic('front').catch(() => '').then(src => reveal(front, im, src));
+  } else reveal(front, im);
+  const items = (shop.items || []).slice(0, 12), box = $('#shopList');
+  $('#shopSold').hidden = !items.length; box.textContent = '';
+  box.style.setProperty('--c', items.length < 5 ? Math.max(items.length, 2) : 3);
+  items.forEach(x => {
+    const f = el('figure', 'wait'), ph = el('div', 'ph'), p = el('img'); p.alt = x.text || 'Photo of the shop';
+    ph.append(p); f.append(ph); if (x.text) f.append(el('figcaption', '', x.text)); box.append(f);
+    const std = safeImg(x.std);
+    if (std) reveal(f, p, std); else ownPic(x.id).catch(() => '').then(src => (src ? reveal(f, p, src) : f.remove()));
+  });
+  watchNew(box);
+}
+function openShop() { if (shopSeen) return; shopSeen = true; shopList.then(drawShop); }
 
 /* landing photo: the shop's own photo from admin, or the standard field */
 const fieldBox = $('#field'), fieldPic = $('.field-i'), fieldSrc = $('source', fieldPic), fieldImg = $('img', fieldPic);

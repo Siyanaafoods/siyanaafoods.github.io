@@ -1,5 +1,5 @@
 // Movement for the site. Everything here is decoration: ordering works without it.
-import { makePacket } from './packet.js?v=20261227h';
+import { makePacket } from './packet.js?v=20261227i';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,7 +29,7 @@ export function tick(e, text) {
 }
 
 /* ---------- arrive on scroll ---------- */
-const RISE = '.only-t > *, .head, .feat, .mom, .txt > *, .made li, .keep li, .askc, .pair > *, .prev, .rev, .split > div, .foot .cta > :not(img), .order > div, #faqList .qa, #faqShort .qa';
+const RISE = '.only-t > *, .head, .feat, .mom, .shop-c figure, .txt > *, .made li, .keep li, .askc, .pair > *, .prev, .rev, .split > div, .foot .cta > :not(img), .order > div, #faqList .qa, #faqShort .qa';
 const io = new IntersectionObserver(list => list.forEach(e => {
   if (!e.isIntersecting) return;
   e.target.classList.add(e.target.dataset.on || 'vis');
