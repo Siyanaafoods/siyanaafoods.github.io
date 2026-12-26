@@ -475,3 +475,6 @@ a.hb:active{scale:.95}@media(hover:hover){a.hb:hover{scale:1.04}}
 .bgp.own{--o:max(120px,calc(385px - var(--ph)*.265));--h:calc(var(--o) + var(--ph))}.bgp.own .lead{color:#2f3a45}.bgp.own .bgp-i>img{--c:calc(var(--tx,390px) - var(--o));--m:linear-gradient(#0000 calc(var(--c) - 60px),#0000002e var(--c),#0009 calc(var(--c) + 60px),#000 calc(var(--c) + 130px),#000 62%,#000000e6 70%,#000000a8 79%,#00000059 88%,#0000001c 95%,#0000)}
 .hi.own .hi-f::after{content:"";position:absolute;inset:0 0 auto;height:470px;background:linear-gradient(#f1f7fbeb,#f1f7fbe0 52%,#f1f7fb8c 74%,#f1f7fb33 90%,#f1f7fb00)}
 .shop-p{background:#e2e5e1}
+/* a photo stays hidden until it is known to be the one in use */
+.only-p{transition:opacity .5s}.only-p.hold{opacity:0}#tab-order .pd-s .pkt,#tab-order .sw img{transition:opacity .4s}#tab-order.hold .pd-s .pkt,#tab-order.hold .sw img{opacity:0}
+.field-i.swap,.hi.swap .hi-f,.bgp.swap .bgp-i>img,.shop-p.wait img,.only-p.hold,#tab-order.hold .pd-s .pkt,#tab-order.hold .sw img{transition:none}
