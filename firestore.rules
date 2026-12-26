@@ -1,9 +1,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Only these sign-in emails can change the website. Put the shop owner's email here.
+    // Only the shop owner's login can change the website (User UID from Authentication > Users).
     function isOwner() {
-      return request.auth != null && request.auth.token.email in ['OWNER_EMAIL@example.com'];
+      return request.auth != null && request.auth.uid == 'vuloZxuUDIeSueIJOmaVlcS5Oim2';
     }
 
     // Anyone can read products, settings and reviews (the website needs them).

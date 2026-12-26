@@ -16,7 +16,7 @@ Until `js/firebase-config.js` is filled in, the site shows the default product (
 1. console.firebase.google.com › create a project.
 2. Firestore Database › create (production mode).
 3. Authentication › enable Email/Password › add the owner's account.
-4. Firestore › Rules › paste `firestore.rules` with the owner's email in it › Publish.
+4. Firestore › Rules › paste `firestore.rules` with the owner's User UID in it › Publish.
 5. Project settings › add a Web app › copy the config into `js/firebase-config.js`.
 6. Authentication › Settings › Authorized domains › add the `github.io` domain.
 7. Open `admin.html`, sign in, press **Save** once to publish the default product.

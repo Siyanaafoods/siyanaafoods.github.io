@@ -7,7 +7,7 @@
 <title>Admin | Siyanaa Foods</title>
 <link rel="icon" href="assets/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261226za">
+<link rel="stylesheet" href="css/style.css?v=20261227a">
 <style>
   .topbar { position: sticky; top: 0; z-index: 9; display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #efefeff2; }
   .brand img { height: 42px; }
@@ -62,7 +62,7 @@
       <li>Go to <b>console.firebase.google.com</b> and create a project (Google Analytics not needed).</li>
       <li><b>Build › Firestore Database</b> › Create database (production mode, region <code>asia-south1</code>).</li>
       <li><b>Build › Authentication</b> › Get started › enable <b>Email/Password</b>. Under <b>Users</b>, add the shop owner's email and a strong password.</li>
-      <li><b>Firestore › Rules</b>: paste the rules from <code>firestore.rules</code> (put the owner's email in it) and Publish.</li>
+      <li><b>Firestore › Rules</b>: paste the rules from <code>firestore.rules</code> (put the owner's User UID in it) and Publish.</li>
       <li><b>Project settings › Your apps</b> › add a Web app, copy the <code>firebaseConfig</code> values into <code>js/firebase-config.js</code>.</li>
       <li><b>Authentication › Settings › Authorized domains</b>: add your GitHub Pages domain (e.g. <code>yourname.github.io</code>).</li>
       <li>Upload the changed file to GitHub, open this page again and sign in.</li>
@@ -133,6 +133,6 @@
   </div>
 </div>
 
-<script type="module" src="js/admin.js?v=20261226za"></script>
+<script type="module" src="js/admin.js?v=20261227a"></script>
 </body>
 </html>
