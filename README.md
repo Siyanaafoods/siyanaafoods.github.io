@@ -37,4 +37,6 @@ then visit http://localhost:8781.
 - `assets/toffee-closeup.jpg`, `assets/toffee1.webp`, `assets/toffee2.webp`: reference toffee photos and cut-outs. Replace with the shop's own photos.
 - The phone number for calls and the address are typed in `index.html`. The WhatsApp number comes from admin.
 
-After changing `css/style.css` or `js/app.js`, change the `?v=` number in `index.html` so visitors get the new file.
+After changing any CSS or JS file, change the `?v=` number everywhere it appears (`index.html`, `admin.html` and the `import` lines in `js/`) so visitors get the new files together.
+
+`assets/share.jpg` is the picture shown when the link is shared on WhatsApp or Facebook.
