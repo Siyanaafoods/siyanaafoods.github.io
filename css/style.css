@@ -426,3 +426,8 @@ button.cow{display:block;cursor:pointer;transform:none;margin-left:-215px;animat
 .only-p.photo img:not(.own){display:none}.only-p .own{inset:0;width:100%;height:100%;object-fit:cover;border-radius:36px;filter:none;cursor:auto}.only-p .own[hidden]{display:none}
 @media(max-width:860px){.only{grid-template-columns:minmax(0,1fr);gap:14px;padding-block:8px 44px}.only-p{order:-1;width:min(100%,430px);margin-inline:auto}.only-p .own{border-radius:28px}.only dl>div{grid-template-columns:98px 1fr;padding:15px 0}.only dl{margin:24px 0}.only .btn{width:100%;min-height:54px}}
 @media(prefers-reduced-motion:reduce){.js .only-p img:not(.own){opacity:1!important;animation:none!important}}
+/* story photo: melts into the page like the landing photo (the mask is on the picture only, so the + buttons stay sharp) */
+.bgp{--h:calc(var(--o) + var(--ph));position:relative;top:auto;background:linear-gradient(#e3ebf5 30%,var(--bg) 62%)}
+.bgp-i>img{--m:linear-gradient(#0000,#000 24%,#000 58%,#000000e6 68%,#000000a8 78%,#00000059 87%,#0000001c 95%,#0000);-webkit-mask:var(--m);mask:var(--m)}
+#tab-story .sheet{background:none;border-radius:0;margin-top:0;padding-top:34px}
+@media(max-width:860px){#tab-story .sheet{padding-top:14px}}
