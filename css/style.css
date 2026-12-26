@@ -442,7 +442,7 @@ a,button,label,summary,input,.press{-webkit-tap-highlight-color:transparent}
 
 /* ================= contact: the cow says it ================= */
 .hi{position:relative;margin-top:-75px;padding-top:75px;overflow:clip;background:linear-gradient(#e6f2fb,#eef4ec 55%,var(--bg) 80%)}
-.hi-f{position:absolute;left:50%;top:0;width:max(100%,1500px);height:100%;translate:-50%;opacity:.55}.hi-f img{width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 100%}
+.hi-f{position:absolute;left:50%;top:0;width:max(100%,1500px);height:100%;translate:-50%;opacity:var(--photo,.55);transition:opacity .5s}.hi-f img{width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 100%}
 .hi::after{content:"";position:absolute;inset:auto 0 0;height:300px;pointer-events:none;background:linear-gradient(#efefef00,#efefef14 14%,#efefef4d 34%,#efefef99 54%,#efefefd9 74%,#efefeff7 90%,#efefef)}
 .hi .top{position:relative;padding-bottom:0}.hi .lead{color:#2f3a45}
 .hi-s{position:relative;z-index:1;height:580px}.hi .cow2{left:50%;bottom:26px;width:460px;margin:0;translate:-50% 0;transition:none;animation:hicow .9s cubic-bezier(.2,.9,.25,1) both .05s;transform-origin:50% 92%}@keyframes hicow{from{opacity:0;transform:translateY(70px) scale(.94)}}
@@ -466,3 +466,9 @@ a.hb:active{scale:.95}@media(hover:hover){a.hb:hover{scale:1.04}}
 @media(max-width:860px){.shop-p{height:min(116vw,700px);margin-top:4px}.shop-p img{object-position:var(--at,30% 0)}.shop-b{margin-top:-120px;flex-direction:column;align-items:stretch;padding:20px 14px 14px;border-radius:28px;text-align:center}.shop-b .btn{min-height:54px}#shopSold{margin-top:56px;margin-bottom:0}.shop-c{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:0 16px;gap:12px;scrollbar-width:none}.shop-c::-webkit-scrollbar{display:none}.shop-c figure{flex:0 0 min(72%,340px);scroll-snap-align:start}.shop-c figure:only-child{flex-basis:100%;max-width:none}.shop-c .ph{border-radius:26px}}
 @media(prefers-reduced-motion:reduce){.shop-p img{transition:none}}
 @media(min-width:600px) and (max-width:860px){.shop-c{flex-wrap:wrap;justify-content:center}.shop-c figure{flex:0 0 calc((100% - 24px)/3)}}
+/* the shop's own photos behind the story and contact pages (chosen in admin) */
+.hi.own .hi-f{left:0;width:100%;translate:none}.hi.own .hi-f img{object-position:var(--at,50% 50%)}.hi.swap .hi-f{opacity:0}
+.bgp-i>img{object-fit:cover;transition:opacity .5s}.bgp.swap .bgp-i>img{opacity:0}.bgp.swap .spot,.bgp.plain .spot,.bgp.own .spot.off{display:none}
+.bgp.own .spot{display:block}.bgp.own .spot.s3{left:var(--x)}.bgp.own .spot p{translate:calc(-50% + var(--dx,0px)) 0;transform-origin:calc(50% - var(--dx,0px)) calc(100% + 20px)}.bgp.own.plain .spot,.bgp.own.swap .spot,.bgp.own .spot.off{display:none}
+.bgp.own{--o:max(120px,calc(385px - var(--ph)*.265));--h:calc(var(--o) + var(--ph))}.bgp.own .lead{color:#2f3a45}.bgp.own .bgp-i>img{--c:calc(var(--tx,390px) - var(--o));--m:linear-gradient(#0000 calc(var(--c) - 60px),#0000002e var(--c),#0009 calc(var(--c) + 60px),#000 calc(var(--c) + 130px),#000 62%,#000000e6 70%,#000000a8 79%,#00000059 88%,#0000001c 95%,#0000)}
+.hi.own .hi-f::after{content:"";position:absolute;inset:0 0 auto;height:470px;background:linear-gradient(#f1f7fbeb,#f1f7fbe0 52%,#f1f7fb8c 74%,#f1f7fb33 90%,#f1f7fb00)}
