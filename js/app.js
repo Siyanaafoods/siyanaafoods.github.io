@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227a';
-import { tabChanged, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227a';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg } from './store.js?v=20261227a';
+import { STRINGS } from './i18n.js?v=20261227b';
+import { tabChanged, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227b';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero } from './store.js?v=20261227b';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -232,6 +232,29 @@ function renderHomePics() {
   });
 }
 
+/* landing photo: the shop's own photo from admin, or the standard field */
+const fieldBox = $('#field'), fieldPic = $('.field-i'), fieldSrc = $('source', fieldPic), fieldImg = $('img', fieldPic);
+const FIELD = [fieldImg.getAttribute('src'), fieldSrc.getAttribute('srcset')];
+let heroNow = FIELD.join();
+async function renderHero(h, fade) {
+  const photo = safeImg(h.photo), phone = safeImg(h.phone), own = !!(photo || phone), pos = v => `${+v[0] || 0}% ${+v[1] || 0}%`;
+  const next = own ? [photo || phone, phone || photo] : FIELD;
+  if (heroNow !== next.join()) {
+    heroNow = next.join();
+    if (fade) {
+      const pre = new Image(); pre.src = matchMedia('(max-width:480px)').matches ? next[1] : next[0];
+      try { await pre.decode(); } catch (e) { return; }
+      fieldPic.classList.add('swap'); await new Promise(r => setTimeout(r, 450));
+    }
+    fieldImg.src = next[0]; fieldSrc.srcset = next[1];
+    if (own) { fieldSrc.removeAttribute('width'); fieldSrc.removeAttribute('height'); }
+  }
+  fieldBox.classList.toggle('own', own);
+  fieldBox.style.setProperty('--at1', pos(photo ? h.at : h.phoneAt)); fieldBox.style.setProperty('--at2', pos(phone ? h.phoneAt : h.at));
+  fieldBox.style.setProperty('--photo', Math.max(20, Math.min(100, +h.strength || 55)) / 100);
+  fieldPic.classList.remove('swap');
+}
+
 function renderReviews() {
   const box = $('#reviews'); box.textContent = '';
   $('#reviewsSec').hidden = !data.reviews.length;
@@ -358,4 +381,5 @@ t('faq').forEach((x, i) => $('#faqList').append(faqItem(x, i === 0)));
 renderAll();
 watchNew(document);
 showTab(location.hash.slice(1) || 'home', false);
+if (fbReady()) { renderHero(cachedHero()); loadHero().then(h => renderHero(h, true)).catch(() => {}); }
 if (fbReady()) loadData().then(d => { data = d; renderAll(); }).catch(() => {});

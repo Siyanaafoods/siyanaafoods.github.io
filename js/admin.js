@@ -1,11 +1,11 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227a';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg } from './store.js?v=20261227a';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227b';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO } from './store.js?v=20261227b';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 let fs, db, auth, authMod;
-let products = [], reviews = [], settings = {}, folder = {};
+let products = [], reviews = [], settings = {}, folder = {}, hero = {};
 let removedP = new Set(), removedR = new Set();
 let dirty = false;
 
@@ -45,21 +45,23 @@ $('#loginForm').addEventListener('submit', async e => {
 $('#logout').addEventListener('click', () => authMod.signOut(auth));
 
 async function load() {
-  const [p, s, r, f] = await Promise.all([
+  const [p, s, r, f, h] = await Promise.all([
     fs.getDocs(fs.collection(db, 'products')),
     fs.getDoc(fs.doc(db, 'site', 'settings')),
     fs.getDocs(fs.collection(db, 'reviews')),
     fs.getDoc(fs.doc(db, 'site', 'folder')),
+    fs.getDoc(fs.doc(db, 'site', 'hero')),
   ]);
   folder = { ...DEFAULTS.folder, ...(f.exists() ? f.data() : {}) };
   folder.cards = [0, 1, 2].map(i => (folder.cards || [])[i] || '');
+  hero = { ...HERO, ...(h.exists() ? h.data() : {}) };
   products = p.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
   reviews = r.docs.map(d => ({ id: d.id, ...d.data() }));
   settings = { ...DEFAULTS.settings, ...(s.exists() ? s.data() : {}) };
   removedP.clear(); removedR.clear();
   const firstRun = !products.length;
   if (firstRun) products = DEFAULTS.products.map(x => ({ ...x }));
-  renderProducts(); renderSettings(); renderReviews(); renderFolder();
+  renderProducts(); renderSettings(); renderReviews(); renderFolder(); renderHero();
   setDirty(firstRun);
   if (firstRun) $('#status').textContent = 'First time: press Save to publish the default product';
 }
@@ -97,8 +99,11 @@ async function fileToDataUrl(file, max = 800, limit = 600000) {
   const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   URL.revokeObjectURL(img.src);
-  let q = 0.85, url = c.toDataURL('image/webp', q);
-  while (url.length > limit && q > 0.3) { q -= 0.1; url = c.toDataURL('image/webp', q); }
+  // iPhones cannot write webp, so use jpeg there (png when the picture may be see-through)
+  let q = 0.85, type = 'image/webp', url = c.toDataURL(type, q);
+  if (!url.startsWith('data:image/webp')) { type = /png|webp/.test(file.type) ? 'image/png' : 'image/jpeg'; url = c.toDataURL(type, q); }
+  while (type !== 'image/png' && url.length > limit && q > 0.35) { q -= 0.1; url = c.toDataURL(type, q); }
+  if (url.length > limit && max > 200) return fileToDataUrl(file, Math.round(Math.min(max, Math.max(c.width, c.height)) * 0.8), limit);
   return url;
 }
 
@@ -199,6 +204,41 @@ function renderFolder() {
   });
 }
 
+/* ---------- landing photo ---------- */
+const STANDARD = ['assets/field.webp', 'assets/field-tall.webp'];
+function renderHero() {
+  const box = $('#f_hero'); box.innerHTML = '';
+  [['photo', 'at', 'Photo', 2000, 640000], ['phone', 'phoneAt', 'Tall photo for phones (optional)', 1400, 330000]].forEach(([key, at, label, max, limit], i) => {
+    const wrap = document.createElement('div'), cap = document.createElement('p'); cap.className = 'muted-s'; cap.textContent = label;
+    const th = document.createElement('div'); th.className = 'hthumb' + (i ? ' tall' : '');
+    const im = document.createElement('img'), dot = document.createElement('i'); im.alt = ''; th.append(im, dot);
+    const show = () => {
+      const own = safeImg(hero[key]); th.classList.toggle('own', !!own);
+      im.src = own || (i && safeImg(hero.photo)) || STANDARD[i]; im.style.opacity = hero.strength / 100;
+      const [x, y] = hero[at]; dot.style.left = x + '%'; dot.style.top = y + '%'; wrap.querySelector('.red').hidden = !own;
+    };
+    th.addEventListener('click', e => {
+      if (!safeImg(hero[key])) return;
+      const r = im.getBoundingClientRect(), pc = (v, a, l) => Math.round(Math.max(0, Math.min(100, (v - a) / l * 100)));
+      hero[at] = [pc(e.clientX, r.left, r.width), pc(e.clientY, r.top, r.height)]; show(); setDirty();
+    });
+    const up = document.createElement('input'); up.type = 'file'; up.accept = 'image/*'; up.hidden = true;
+    const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px';
+    const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn btn-light btn-sm press'; b1.textContent = 'Choose photo';
+    const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-red btn-sm press red'; b2.textContent = i ? 'Remove' : 'Use the standard photo';
+    b1.addEventListener('click', () => up.click());
+    b2.addEventListener('click', () => { hero[key] = ''; hero[at] = [50, 50]; renderHero(); setDirty(); });
+    up.addEventListener('change', async () => {
+      if (!up.files[0]) return;
+      try { hero[key] = await fileToDataUrl(up.files[0], max, limit); } catch (x) { alert('That photo could not be opened. Try a JPG or PNG.'); return; }
+      hero[at] = [50, 50]; renderHero(); setDirty();
+    });
+    row.append(b1, b2); wrap.append(cap, th, row, up); box.append(wrap); show();
+  });
+  const bar = $('#f_strength'); bar.value = hero.strength;
+  bar.oninput = () => { hero.strength = +bar.value; box.querySelectorAll('img').forEach(im => { im.style.opacity = hero.strength / 100; }); setDirty(); };
+}
+
 /* ---------- reviews ---------- */
 function renderReviews() {
   const box = $('#rlist'); box.innerHTML = '';
@@ -234,6 +274,7 @@ $('#saveBtn').addEventListener('click', async () => {
     settings.whatsapp = String(settings.whatsapp || '').replace(/\D/g, '');
     b.set(fs.doc(db, 'site', 'settings'), settings);
     b.set(fs.doc(db, 'site', 'folder'), { cards: folder.cards });
+    b.set(fs.doc(db, 'site', 'hero'), hero);
     await b.commit();
     products.forEach(p => delete p._saved); reviews.forEach(r => delete r._saved);
     removedP.clear(); removedR.clear();

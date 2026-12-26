@@ -1,6 +1,6 @@
 // Data layer: products, settings and reviews from Firebase Firestore,
 // falling back to these defaults when Firebase isn't set up yet.
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227a';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227b';
 
 export const FB_VERSION = '10.12.2';
 export const fbReady = () => !!FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
@@ -42,7 +42,9 @@ export const DEFAULTS = {
   folder: { cards: ['', '', ''] },
 };
 
-const CACHE_KEY = 'siyanaa-data-v1';
+const CACHE_KEY = 'siyanaa-data-v1', HERO_KEY = 'siyanaa-hero-v1';
+// the big landing photo: own photos (empty = standard), the point of each that stays in view, and how strong it shows
+export const HERO = { photo: '', at: [50, 50], phone: '', phoneAt: [50, 50], strength: 55 };
 
 export function safeImg(src) {
   if (typeof src !== 'string') return '';
@@ -111,4 +113,16 @@ export async function loadData() {
     console.warn('Firebase load failed, using cached/default data', e);
     return cachedData();
   }
+}
+
+/* the landing photo is loaded on its own, so a big photo never holds up the prices */
+export function cachedHero() {
+  try { const c = JSON.parse(localStorage.getItem(HERO_KEY)); if (c) return { ...HERO, ...c }; } catch (e) { /* ignore */ }
+  return { ...HERO };
+}
+export async function loadHero() {
+  const { fs, db } = await firebase();
+  const d = await fs.getDoc(fs.doc(db, 'site', 'hero')), raw = d.exists() ? d.data() : {};
+  try { localStorage.setItem(HERO_KEY, JSON.stringify(raw)); } catch (e) { try { localStorage.removeItem(HERO_KEY); } catch (x) { /* ignore */ } }
+  return { ...HERO, ...raw };
 }
