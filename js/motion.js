@@ -1,5 +1,5 @@
 // Movement for the site. Everything here is decoration: ordering works without it.
-import { makePacket } from './packet.js?v=20261227b';
+import { makePacket } from './packet.js?v=20261227c';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,7 +29,7 @@ export function tick(e, text) {
 }
 
 /* ---------- arrive on scroll ---------- */
-const RISE = '.bt > *, .head, .feat, .mom, .txt > *, .made li, .keep li, .askc, .pair > *, .prev, .rev, .split > div, .foot .cta > :not(img), .rows > *, .order > div, #faqList .qa, #faqShort .qa';
+const RISE = '.only-t > *, .head, .feat, .mom, .txt > *, .made li, .keep li, .askc, .pair > *, .prev, .rev, .split > div, .foot .cta > :not(img), .rows > *, .order > div, #faqList .qa, #faqShort .qa';
 const io = new IntersectionObserver(list => list.forEach(e => {
   if (!e.isIntersecting) return;
   e.target.classList.add(e.target.dataset.on || 'vis');
@@ -41,7 +41,7 @@ export function watchNew(root) {
     e.style.setProperty('--d', Math.min(5, [...e.parentNode.children].indexOf(e)) * 0.07 + 's');
     io.observe(e);
   });
-  $$('.play, .bill, .fv, .mapc svg', root).forEach(e => { e.dataset.on = 'go'; io.observe(e); });
+  $$('.play, .bill, .fv, .mapc svg, .only-p', root).forEach(e => { e.dataset.on = 'go'; io.observe(e); });
   $$('.step', root).forEach(e => { e.dataset.on = 'seen'; io.observe(e); });
   $$('.tick, .fv, .made .ill, .demo, .stage, .net, .askp, .mix-box, .bgp, .cow, .cow2', root).forEach(e => rest.observe(e));
 }
@@ -126,6 +126,14 @@ toffees.forEach(t => {
   const r = t.getBoundingClientRect();
   crumbs(r.left + r.width / 2, r.top + r.height / 2, 14, r.width * 0.75);
   if (!still) t.animate([{ scale: 1 }, { scale: 0.86 }, { scale: 1.07 }, { scale: 1 }], { duration: 450, easing: 'ease-out' });
+}));
+
+/* the pile: toffees fall in one after the other (css), a few crumbs jump when the last one lands; each one hops when tapped */
+const pile = $('#pile'), pieces = $$('img:not(.own)', pile);
+pieces[3].addEventListener('animationend', e => { if (e.animationName === 'drop') crumbs(pile.offsetWidth * 0.5, pile.offsetHeight * 0.48, 9, pile.offsetWidth * 0.3, pile); });
+pieces.forEach(t => t.addEventListener('click', () => {
+  crumbs(t.offsetLeft + t.offsetWidth / 2, t.offsetTop + t.offsetHeight / 2, 10, t.offsetWidth * 0.6, pile);
+  if (!still) t.animate([{ scale: 1 }, { scale: 0.88 }, { scale: 1.06 }, { scale: 1 }], { duration: 450, easing: 'ease-out' });
 }));
 
 /* ---------- the packet: drops in, sways, and hops when tapped ---------- */

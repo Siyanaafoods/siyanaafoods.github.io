@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227b';
-import { tabChanged, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227b';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero } from './store.js?v=20261227b';
+import { STRINGS } from './i18n.js?v=20261227c';
+import { tabChanged, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227c';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero } from './store.js?v=20261227c';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -224,12 +224,11 @@ $('#hMinus').addEventListener('click', () => { hq = Math.max(1, hq - 1); renderH
 $('#hPlus').addEventListener('click', () => { hq = Math.min(999, hq + 1); renderHome(); });
 $('#hAdd').addEventListener('click', () => { setQty(data.products[0].id, hq); go('order'); toCheckout(false); });
 
-const homePics = $$('[data-home-pic]').map(i => ({ i, src: i.getAttribute('src'), pos: i.style.objectPosition }));
-function renderHomePics() {
-  homePics.forEach(({ i, src, pos }, n) => {
-    const own = safeImg((data.folder.cards || [])[n]);
-    i.src = own || src; i.style.objectPosition = own ? '50% 50%' : pos; i.classList.toggle('own', !!own);
-  });
+// the pile of toffees on the home page, or the shop's own photo from admin
+function renderPile() {
+  const own = safeImg((data.folder.cards || [])[0]), im = $('#pilePhoto');
+  if (own) im.src = own;
+  im.hidden = !own; $('#pile').classList.toggle('photo', !!own);
 }
 
 /* landing photo: the shop's own photo from admin, or the standard field */
@@ -278,7 +277,7 @@ function renderSettings() {
   $('#hoursTitle').textContent = s.hoursTitle || 'Any time';
   $('#hoursNote').textContent = s.hoursNote || '';
 }
-function renderAll() { renderProducts(); renderCart(); renderHome(); renderHomePics(); renderReviews(); renderSettings(); }
+function renderAll() { renderProducts(); renderCart(); renderHome(); renderPile(); renderReviews(); renderSettings(); }
 
 /* ---------------- order form -> WhatsApp ---------------- */
 const form = $('#orderForm');

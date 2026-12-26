@@ -1,6 +1,6 @@
 // Data layer: products, settings and reviews from Firebase Firestore,
 // falling back to these defaults when Firebase isn't set up yet.
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227b';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227c';
 
 export const FB_VERSION = '10.12.2';
 export const fbReady = () => !!FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
@@ -38,7 +38,7 @@ export const DEFAULTS = {
     order: 1,
   }],
   reviews: [],
-  // the three card photos on the home page, edited in admin (empty = standard photo)
+  // the photo beside the two ingredients on the home page (the first one is used), edited in admin (empty = standard photo)
   folder: { cards: ['', '', ''] },
 };
 

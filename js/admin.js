@@ -1,5 +1,5 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227b';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO } from './store.js?v=20261227b';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227c';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO } from './store.js?v=20261227c';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -187,9 +187,9 @@ function renderSettings() {
 /* ---------- home photos ---------- */
 function renderFolder() {
   const cb = $('#f_cards'); cb.innerHTML = '';
-  ['First photo', 'Second photo', 'Third photo'].forEach((label, i) => {
+  ['Photo'].forEach((label, i) => {
     const wrap = document.createElement('div');
-    const th = document.createElement('div'); th.className = 'pthumb'; th.style.width = '100%'; th.style.height = '160px';
+    const th = document.createElement('div'); th.className = 'pthumb'; th.style.width = 'min(100%, 300px)'; th.style.height = 'auto'; th.style.aspectRatio = '1 / .92';
     const im = document.createElement('img'); im.alt = ''; const src = safeImg(folder.cards[i]); if (src) im.src = src; th.appendChild(im);
     const cap = document.createElement('p'); cap.className = 'muted-s'; cap.textContent = label;
     const up = document.createElement('input'); up.type = 'file'; up.accept = 'image/*'; up.hidden = true;
@@ -198,7 +198,7 @@ function renderFolder() {
     const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-red btn-sm press'; b2.textContent = 'Remove';
     b1.addEventListener('click', () => up.click());
     b2.addEventListener('click', () => { folder.cards[i] = ''; im.removeAttribute('src'); setDirty(); });
-    up.addEventListener('change', async () => { if (!up.files[0]) return; folder.cards[i] = await fileToDataUrl(up.files[0], i ? 720 : 1200, 300000); im.src = folder.cards[i]; setDirty(); });
+    up.addEventListener('change', async () => { if (!up.files[0]) return; folder.cards[i] = await fileToDataUrl(up.files[0], 1200, 500000); im.src = folder.cards[i]; setDirty(); });
     row.append(b1, b2);
     wrap.append(cap, th, row, up); cb.appendChild(wrap);
   });
