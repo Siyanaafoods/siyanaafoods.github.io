@@ -1,0 +1,247 @@
+import { FIREBASE_CONFIG } from './firebase-config.js';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg } from './store.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+let fs, db, auth, authMod;
+let products = [], reviews = [], settings = {}, folder = {};
+let removedP = new Set(), removedR = new Set();
+let dirty = false;
+
+function setDirty(v = true) {
+  dirty = v;
+  $('#status').textContent = v ? 'You have unsaved changes' : 'All changes saved';
+}
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+if (!fbReady()) {
+  $('#setup').hidden = false;
+} else {
+  boot();
+}
+
+async function boot() {
+  const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}/`;
+  const [appMod, fsMod, aMod] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-firestore.js'), import(base + 'firebase-auth.js')]);
+  const app = appMod.initializeApp(FIREBASE_CONFIG);
+  fs = fsMod; db = fs.getFirestore(app); authMod = aMod; auth = aMod.getAuth(app);
+  aMod.onAuthStateChanged(auth, user => {
+    $('#login').hidden = !!user;
+    $('#editor').hidden = !user;
+    $('#logout').hidden = !user;
+    $('#who').textContent = user ? user.email : '';
+    if (user) load();
+  });
+}
+
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target.elements, err = $('#loginErr');
+  err.hidden = true;
+  try { await authMod.signInWithEmailAndPassword(auth, f.email.value.trim(), f.password.value); }
+  catch (x) { err.hidden = false; err.textContent = 'Sign in failed. Check the email and password.'; }
+});
+$('#logout').addEventListener('click', () => authMod.signOut(auth));
+
+async function load() {
+  const [p, s, r, f] = await Promise.all([
+    fs.getDocs(fs.collection(db, 'products')),
+    fs.getDoc(fs.doc(db, 'site', 'settings')),
+    fs.getDocs(fs.collection(db, 'reviews')),
+    fs.getDoc(fs.doc(db, 'site', 'folder')),
+  ]);
+  folder = { ...DEFAULTS.folder, ...(f.exists() ? f.data() : {}) };
+  folder.cards = [0, 1, 2].map(i => (folder.cards || [])[i] || '');
+  products = p.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+  reviews = r.docs.map(d => ({ id: d.id, ...d.data() }));
+  settings = { ...DEFAULTS.settings, ...(s.exists() ? s.data() : {}) };
+  removedP.clear(); removedR.clear();
+  const firstRun = !products.length;
+  if (firstRun) products = DEFAULTS.products.map(x => ({ ...x }));
+  renderProducts(); renderSettings(); renderReviews(); renderFolder();
+  setDirty(firstRun);
+  if (firstRun) $('#status').textContent = 'First time: press Save to publish the default product';
+}
+
+/* ---------- tabs ---------- */
+$$('.tabs button').forEach(b => b.addEventListener('click', () => {
+  $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $$('section[data-pane]').forEach(s => { s.hidden = s.dataset.pane !== b.dataset.pane; });
+}));
+
+/* ---------- helpers ---------- */
+function field(label, value, onInput, { type = 'text', textarea = false, attrs = {} } = {}) {
+  const l = document.createElement('label'); l.className = 'fld';
+  const s = document.createElement('span'); s.textContent = label;
+  const i = document.createElement(textarea ? 'textarea' : 'input');
+  if (!textarea) i.type = type; else i.rows = 2;
+  i.value = value ?? '';
+  Object.entries(attrs).forEach(([k, v]) => i.setAttribute(k, v));
+  i.addEventListener('input', () => { onInput(type === 'number' ? Number(i.value) : i.value); setDirty(); });
+  l.append(s, i);
+  return l;
+}
+function toggle(label, checked, onChange) {
+  const l = document.createElement('label'); l.className = 'tog';
+  const i = document.createElement('input'); i.type = 'checkbox'; i.checked = !!checked;
+  i.addEventListener('change', () => { onChange(i.checked); setDirty(); });
+  l.append(i, document.createTextNode(label));
+  return l;
+}
+function slug(s) { return (s || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) + '-' + Math.random().toString(36).slice(2, 6); }
+
+async function fileToDataUrl(file, max = 800) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  let q = 0.85, url = c.toDataURL('image/webp', q);
+  while (url.length > 600000 && q > 0.4) { q -= 0.1; url = c.toDataURL('image/webp', q); }
+  return url;
+}
+
+/* ---------- products ---------- */
+function renderProducts() {
+  const box = $('#plist'); box.innerHTML = '';
+  products.forEach((p, idx) => {
+    const card = document.createElement('div'); card.className = 'card pcard';
+    const left = document.createElement('div');
+    const th = document.createElement('div'); th.className = 'pthumb';
+    const im = document.createElement('img'); im.alt = ''; const src = safeImg(p.image); if (src) im.src = src; th.appendChild(im);
+    const up = document.createElement('input'); up.type = 'file'; up.accept = 'image/*'; up.hidden = true;
+    const upBtn = document.createElement('button'); upBtn.type = 'button'; upBtn.className = 'btn btn-light btn-sm press'; upBtn.textContent = 'Change photo'; upBtn.style.marginTop = '10px';
+    upBtn.addEventListener('click', () => up.click());
+    up.addEventListener('change', async () => {
+      if (!up.files[0]) return;
+      p.image = await fileToDataUrl(up.files[0]); im.src = p.image; setDirty();
+    });
+    left.append(th, upBtn, up);
+
+    const right = document.createElement('div');
+    const g1 = document.createElement('div'); g1.className = 'grid';
+    g1.append(
+      field('Name', p.name_en, v => p.name_en = v),
+      field('Size / weight', p.size_en, v => p.size_en = v, { attrs: { placeholder: 'e.g. 100 g · 12 pieces' } }),
+    );
+    const g2 = document.createElement('div'); g2.className = 'grid'; g2.style.marginTop = '14px';
+    g2.append(
+      field('Description', p.desc_en, v => p.desc_en = v, { textarea: true }),
+    );
+    const g3 = document.createElement('div'); g3.className = 'grid'; g3.style.marginTop = '14px';
+    const final = document.createElement('p'); final.className = 'final';
+    const upd = () => { final.textContent = `Customers pay: ${settings.currency || 'Rs'} ${unitPrice(p)}`; };
+    const sel = document.createElement('label'); sel.className = 'fld';
+    const ss = document.createElement('span'); ss.textContent = 'Discount type';
+    const s = document.createElement('select');
+    [['none', 'No discount'], ['percent', '% off'], ['amount', 'Amount off']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); });
+    s.value = p.discountType || 'none';
+    s.addEventListener('change', () => { p.discountType = s.value; upd(); setDirty(); });
+    sel.append(ss, s);
+    const price = field('Price', p.price, v => { p.price = v; upd(); }, { type: 'number', attrs: { min: 0 } });
+    const dv = field('Discount value', p.discountValue, v => { p.discountValue = v; upd(); }, { type: 'number', attrs: { min: 0 } });
+    g3.append(price, sel, dv,
+      field('Badge (optional)', p.badge_en, v => p.badge_en = v, { attrs: { placeholder: 'e.g. New' } }),
+      field('Sort order', p.order, v => p.order = v, { type: 'number' }),
+    );
+    upd();
+    const tg = document.createElement('div'); tg.className = 'row'; tg.style.margin = '14px 0';
+    tg.append(
+      toggle('Show on website', p.visible !== false, v => p.visible = v),
+      toggle('In stock', p.inStock !== false, v => p.inStock = v),
+    );
+    const act = document.createElement('div'); act.className = 'row';
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-red btn-sm press'; del.textContent = 'Delete product';
+    del.addEventListener('click', () => {
+      if (!confirm(`Delete "${p.name_en || 'this product'}"? It is removed from the website when you press Save.`)) return;
+      if (p._saved !== false) removedP.add(p.id);
+      products.splice(idx, 1); renderProducts(); setDirty();
+    });
+    act.append(final, del);
+    right.append(g1, g2, g3, tg, act);
+    card.append(left, right);
+    box.appendChild(card);
+  });
+}
+$('#addProduct').addEventListener('click', () => {
+  products.push({ ...DEFAULTS.products[0], id: slug('product'), name_en: '', desc_en: '', image: '', price: 0, order: products.length + 1, _saved: false });
+  renderProducts(); setDirty();
+  $('#plist').lastElementChild.scrollIntoView({ behavior: 'smooth' });
+});
+
+/* ---------- settings ---------- */
+const SKEYS = ['whatsapp', 'currency', 'bulkMinQty', 'bulkPercent', 'announcement_en', 'deliveryNote_en', 'hoursTitle', 'hoursNote'];
+function renderSettings() {
+  SKEYS.forEach(k => {
+    const el = $('#s_' + k); el.value = settings[k] ?? '';
+    el.oninput = () => { settings[k] = el.type === 'number' ? Number(el.value) : el.value; setDirty(); };
+  });
+}
+
+/* ---------- home photos ---------- */
+function renderFolder() {
+  const cb = $('#f_cards'); cb.innerHTML = '';
+  ['First photo', 'Second photo', 'Third photo'].forEach((label, i) => {
+    const wrap = document.createElement('div');
+    const th = document.createElement('div'); th.className = 'pthumb'; th.style.width = '100%'; th.style.height = '160px';
+    const im = document.createElement('img'); im.alt = ''; const src = safeImg(folder.cards[i]); if (src) im.src = src; th.appendChild(im);
+    const cap = document.createElement('p'); cap.className = 'muted-s'; cap.textContent = label;
+    const up = document.createElement('input'); up.type = 'file'; up.accept = 'image/*'; up.hidden = true;
+    const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px';
+    const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn btn-light btn-sm press'; b1.textContent = 'Choose photo';
+    const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-red btn-sm press'; b2.textContent = 'Remove';
+    b1.addEventListener('click', () => up.click());
+    b2.addEventListener('click', () => { folder.cards[i] = ''; im.removeAttribute('src'); setDirty(); });
+    up.addEventListener('change', async () => { if (!up.files[0]) return; folder.cards[i] = await fileToDataUrl(up.files[0], 520); im.src = folder.cards[i]; setDirty(); });
+    row.append(b1, b2);
+    wrap.append(cap, th, row, up); cb.appendChild(wrap);
+  });
+}
+
+/* ---------- reviews ---------- */
+function renderReviews() {
+  const box = $('#rlist'); box.innerHTML = '';
+  reviews.forEach((r, idx) => {
+    const c = document.createElement('div'); c.className = 'card';
+    const g = document.createElement('div'); g.className = 'grid';
+    g.append(
+      field('Customer name', r.name, v => r.name = v),
+      field('Stars (1-5)', r.rating ?? 5, v => r.rating = v, { type: 'number', attrs: { min: 1, max: 5 } }),
+    );
+    const t = field('Review', r.text, v => r.text = v, { textarea: true }); t.style.marginTop = '14px';
+    const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '14px';
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-red btn-sm press'; del.textContent = 'Delete';
+    del.addEventListener('click', () => { if (r._saved !== false) removedR.add(r.id); reviews.splice(idx, 1); renderReviews(); setDirty(); });
+    row.append(toggle('Show on website', r.visible !== false, v => r.visible = v), del);
+    c.append(g, t, row); box.appendChild(c);
+  });
+}
+$('#addReview').addEventListener('click', () => { reviews.push({ id: slug('review'), name: '', text: '', rating: 5, visible: true, _saved: false }); renderReviews(); setDirty(); });
+
+/* ---------- save ---------- */
+const clean = o => { const c = { ...o }; delete c.id; delete c._saved; return c; };
+$('#saveBtn').addEventListener('click', async () => {
+  const bad = products.find(p => !p.name_en || !(p.price >= 0));
+  if (bad) { alert('Every product needs an English name and a price.'); return; }
+  const btn = $('#saveBtn'); btn.disabled = true; $('#status').textContent = 'Saving…';
+  try {
+    const b = fs.writeBatch(db);
+    products.forEach(p => b.set(fs.doc(db, 'products', p.id), clean(p)));
+    removedP.forEach(id => b.delete(fs.doc(db, 'products', id)));
+    reviews.forEach(r => b.set(fs.doc(db, 'reviews', r.id), clean(r)));
+    removedR.forEach(id => b.delete(fs.doc(db, 'reviews', id)));
+    settings.whatsapp = String(settings.whatsapp || '').replace(/\D/g, '');
+    b.set(fs.doc(db, 'site', 'settings'), settings);
+    b.set(fs.doc(db, 'site', 'folder'), { cards: folder.cards });
+    await b.commit();
+    products.forEach(p => delete p._saved); reviews.forEach(r => delete r._saved);
+    removedP.clear(); removedR.clear();
+    setDirty(false);
+  } catch (e) {
+    console.error(e);
+    $('#status').textContent = e.code === 'permission-denied'
+      ? 'Not allowed: this email is not in the Firestore rules'
+      : 'Save failed. Check your connection and try again.';
+  } finally { btn.disabled = false; }
+});
