@@ -7,7 +7,7 @@
 <title>Admin | Siyanaa Foods</title>
 <link rel="icon" href="assets/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227a">
+<link rel="stylesheet" href="css/style.css?v=20261227b">
 <style>
   .topbar { position: sticky; top: 0; z-index: 9; display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #efefeff2; }
   .brand img { height: 42px; }
@@ -42,6 +42,8 @@
   .tabs button { white-space: nowrap; }
   code { background: #f1f2f5; padding: 2px 6px; border-radius: 6px; font-size: 14px; }
   pre { background: #1d1d1f; color: #e5e5ea; padding: 16px; border-radius: 16px; overflow: auto; font-size: 13px; }
+.hthumb{position:relative;border-radius:16px;overflow:hidden;background:#f6f8f8;line-height:0;width:fit-content;max-width:100%}.hthumb img{display:block;max-width:100%;height:210px;width:auto;object-fit:cover}.hthumb i{display:none;position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #0007,0 2px 8px #0005;pointer-events:none}.hthumb.own{cursor:crosshair}.hthumb.own i{display:block}
+.fld input[type=range]{padding:0;accent-color:#1b1b1b}
 </style>
 </head>
 <body>
@@ -96,6 +98,12 @@
 
     <section data-pane="folder" hidden>
       <div class="card">
+        <h2>Landing photo</h2>
+        <p class="muted-s" style="margin:-6px 0 16px">The big photo behind the headline and the packet. After choosing your own photo, click the part of it that must always stay visible.</p>
+        <div class="grid" id="f_hero"></div>
+        <label class="fld" style="margin-top:18px;max-width:420px"><span>How strong the photo shows (lower keeps the words easy to read)</span><input id="f_strength" type="range" min="20" max="100" step="5"></label>
+      </div>
+      <div class="card">
         <h2>Home page photos</h2>
         <p class="muted-s" style="margin:-6px 0 16px">The photos in the three cards on the home page: the large card, the milk card and the price card. Leave one empty to use the standard photo.</p>
         <div class="grid" id="f_cards"></div>
@@ -133,6 +141,6 @@
   </div>
 </div>
 
-<script type="module" src="js/admin.js?v=20261227a"></script>
+<script type="module" src="js/admin.js?v=20261227b"></script>
 </body>
 </html>
