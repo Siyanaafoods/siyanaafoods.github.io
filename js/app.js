@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227l';
-import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227l';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, cachedHero, loadHero, SHOP as DEFAULT_SHOP, cachedShop, loadShop, ownPhoto, withPages, cachedPages, loadPages } from './store.js?v=20261227l';
+import { STRINGS } from './i18n.js?v=20261227m';
+import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227m';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, siteInfo, ownPhoto } from './store.js?v=20261227m';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -247,16 +247,16 @@ function renderPile() {
 }
 
 /* the shop page. The list comes first; photos are fetched when the page is opened. */
-let shop = fbReady() ? cachedShop() : { ...DEFAULT_SHOP }, shopNow = '', shopSeen = false;
-const ownPics = new Map(), ownPic = id => { if (!ownPics.has(id)) ownPics.set(id, ownPhoto(id).catch(() => '')); return ownPics.get(id); };
-const shopList = fbReady() ? Promise.race([loadShop().then(d => { shop = d; if (shopSeen) drawShop(); }).catch(() => {}), new Promise(r => setTimeout(r, 500))]) : Promise.resolve();
+const inUse = siteInfo();   // which photos are in use; nothing that admin can change is shown before this is known
+let shop, pages, shopSeen = false;
+const ownPics = new Map(), ownPic = (id, field = 'photo') => { const k = id + field; if (!ownPics.has(k)) ownPics.set(k, inUse.then(d => ownPhoto(id, d.ver[id], field)).catch(() => '')); return ownPics.get(k); };
+inUse.then(d => { shop = d.shop; pages = d.pages; window.siteReady = true; });
 async function reveal(box, im, src) {
   if (src) { im.removeAttribute('srcset'); im.src = src; }
   try { await im.decode(); } catch (e) { /* shown anyway */ }
   box.classList.remove('wait');
 }
 function drawShop() {
-  const key = JSON.stringify(shop); if (key === shopNow) return; shopNow = key;
   $('#shopNote').textContent = shop.note || '';
   const front = $('#shopFront'), im = $('img', front);
   if (shop.front) {
@@ -267,7 +267,7 @@ function drawShop() {
   $('#shopSold').hidden = !items.length; box.textContent = '';
   const row = el('div', 'shop-r'); box.append(row);
   Promise.all(items.map(async x => { const src = safeImg(x.std) || await ownPic('shop-' + x.id); return src && { src, text: x.text }; }))
-    .then(l => { if (key === shopNow) shopRow(box, row, l.filter(Boolean)); });
+    .then(l => shopRow(box, row, l.filter(Boolean)));
 }
 /* the endless row: the photos are repeated until the screen is full, and the row jumps back by one round without it being seen */
 let rowStop = () => {};
@@ -320,27 +320,25 @@ function shopRow(box, row, list) {
   on('keydown', e => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (!d) return; e.preventDefault(); way = d; v = d * 900; go(); });
   rowStop = () => { off.abort(); io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); };
 }
-function openShop() { if (shopSeen) return; shopSeen = true; shopList.then(drawShop); }
+function openShop() { if (shopSeen) return; shopSeen = true; inUse.then(drawShop); }
 
 /* the photos behind the story and contact pages, fetched when the page is opened */
-let pages = fbReady() ? cachedPages() : withPages();
-const pageNow = {}, pageSeen = new Set(); window.shopReady = true;   // from here on this file decides when the shopfront photo shows
-const pagesList = fbReady() ? Promise.race([loadPages().then(d => { pages = d; pageSeen.forEach(drawPage); }).catch(() => {}), new Promise(r => setTimeout(r, 500))]) : Promise.resolve();
-async function swapPhoto(box, im, src, more) {
-  if (!src) { box.classList.remove('swap'); return false; }
-  const pre = new Image(); pre.src = src;
-  try { await pre.decode(); } catch (e) { box.classList.remove('swap'); return false; }
-  im.src = src; if (more) more.srcset = src;
-  box.classList.add('own'); box.classList.remove('swap'); return true;
+const pageSeen = new Set();
+async function swapPhoto(box, im, src, more) {   // no src: the standard photo
+  let own = !!src;
+  if (own) {
+    const pre = new Image(); pre.src = src;
+    try { await pre.decode(); im.src = src; if (more) more.srcset = src; box.classList.add('own'); } catch (e) { own = false; }
+  }
+  try { await im.decode(); } catch (e) { /* shown anyway */ }
+  box.classList.remove('swap'); return own;
 }
 function drawPage(name) {
-  const p = pages[name], key = JSON.stringify(p); if (pageNow[name] === key) return; pageNow[name] = key;
+  const p = pages[name];
   if (name === 'story') {
     const box = $('#bgp'), im = $('.bgp-i > img', box);
     box.classList.toggle('plain', !p.notes);
-    if (!p.own) { box.classList.remove('swap'); return; }
-    box.classList.add('swap');
-    ownPic('page-story').then(src => swapPhoto(box, im, src)).then(ok => {
+    (p.own ? ownPic('page-story') : Promise.resolve('')).then(src => swapPhoto(box, im, src)).then(ok => {
       if (!ok) return;
       im.alt = ''; $$('.spot', box).forEach((s, i) => { s.style.setProperty('--x', p.spots[i * 2] + '%'); s.style.setProperty('--y', p.spots[i * 2 + 1] + '%'); });
       placeSpots();
@@ -349,11 +347,10 @@ function drawPage(name) {
   }
   const box = $('#hi'), tall = matchMedia('(max-width:480px)').matches && p.phone;
   box.style.setProperty('--photo', Math.max(20, Math.min(100, +p.strength || 55)) / 100);
-  if (!tall && !p.own) { box.classList.remove('swap'); return; }
   const at = tall ? p.phoneAt : p.at; box.style.setProperty('--at', `${+at[0] || 0}% ${+at[1] || 0}%`);
-  box.classList.add('swap'); ownPic(tall ? 'page-contact-phone' : 'page-contact').then(src => swapPhoto(box, $('.hi-f img', box), src, $('.hi-f source', box)));
+  (tall || p.own ? ownPic(tall ? 'page-contact-phone' : 'page-contact') : Promise.resolve('')).then(src => swapPhoto(box, $('.hi-f img', box), src, $('.hi-f source', box)));
 }
-function openPage(name) { if (pageSeen.has(name)) return; $(name === 'story' ? '#bgp' : '#hi').classList.add('swap'); pagesList.then(() => { pageSeen.add(name); drawPage(name); }); }
+function openPage(name) { if (pageSeen.has(name)) return; pageSeen.add(name); inUse.then(() => drawPage(name)); }
 /* own story photo: plus signs outside a narrow screen are left out, and their notes stay inside it */
 function placeSpots() {
   const box = $('#bgp'); if (!box.classList.contains('own') || !box.offsetWidth) return;
@@ -372,25 +369,22 @@ addEventListener('resize', placeSpots);
 /* landing photo: the shop's own photo from admin, or the standard field */
 const fieldBox = $('#field'), fieldPic = $('.field-i'), fieldSrc = $('source', fieldPic), fieldImg = $('img', fieldPic);
 const FIELD = [fieldImg.getAttribute('src'), fieldSrc.getAttribute('srcset')];
-let heroNow = FIELD.join();
-async function renderHero(h, fade) {
-  const photo = safeImg(h.photo), phone = safeImg(h.phone), own = !!(photo || phone), pos = v => `${+v[0] || 0}% ${+v[1] || 0}%`;
-  const next = own ? [photo || phone, phone || photo] : FIELD;
-  if (heroNow !== next.join()) {
-    heroNow = next.join();
-    if (fade) {
-      const pre = new Image(); pre.src = matchMedia('(max-width:480px)').matches ? next[1] : next[0];
-      try { await pre.decode(); } catch (e) { return; }
-      fieldPic.classList.add('swap'); await new Promise(r => setTimeout(r, 450));
-    }
-    fieldImg.src = next[0]; fieldSrc.srcset = next[1];
-    if (own) { fieldSrc.removeAttribute('width'); fieldSrc.removeAttribute('height'); }
-  }
-  fieldBox.classList.toggle('own', own);
-  fieldBox.style.setProperty('--at1', pos(photo ? h.at : h.phoneAt)); fieldBox.style.setProperty('--at2', pos(phone ? h.phoneAt : h.at));
+const tallScreen = matchMedia('(max-width:480px)');
+async function drawHero() {
+  const h = (await inUse).hero, pos = v => `${+v[0] || 0}% ${+v[1] || 0}%`;
+  const has = 'own' in h, tall = tallScreen.matches;   // photos saved before "own" was noted have to be asked for
+  const get = (on, field) => (!has || on ? ownPic('hero', field) : '');
+  const first = await get(tall ? h.ownPhone : h.own, tall ? 'phone' : 'photo'), src = first || await get(tall ? h.own : h.ownPhone, tall ? 'photo' : 'phone');
+  const at = pos((tall === !!first) ? h.phoneAt : h.at); let own = !!src;
+  if (own) { const pre = new Image(); pre.src = src; try { await pre.decode(); } catch (e) { own = false; } }
+  fieldImg.src = own ? src : FIELD[0]; fieldSrc.srcset = own ? src : FIELD[1];
+  if (own) { fieldSrc.removeAttribute('width'); fieldSrc.removeAttribute('height'); }
+  fieldBox.classList.toggle('own', own); fieldBox.style.setProperty('--at1', at); fieldBox.style.setProperty('--at2', at);
   fieldBox.style.setProperty('--photo', Math.max(20, Math.min(100, +h.strength || 55)) / 100);
+  try { await fieldImg.decode(); } catch (e) { /* shown anyway */ }
   fieldPic.classList.remove('swap');
 }
+tallScreen.addEventListener('change', drawHero);
 
 function renderReviews() {
   const box = $('#reviews'); box.textContent = '';
@@ -518,5 +512,6 @@ t('faq').forEach((x, i) => $('#faqList').append(faqItem(x, i === 0)));
 renderAll();
 watchNew(document);
 showTab(location.hash.slice(1) || 'home', { scroll: false });
-if (fbReady()) { renderHero(cachedHero()); loadHero().then(h => renderHero(h, true)).catch(() => {}); }
-if (fbReady()) loadData().then(d => { data = d; renderAll(); }).catch(() => {});
+drawHero();
+const settled = () => { $('#pile').classList.remove('hold'); $('#tab-order').classList.remove('hold'); };
+loadData(inUse).then(d => { data = d; renderAll(); }).catch(() => {}).then(settled);

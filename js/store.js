@@ -1,6 +1,6 @@
 // Data layer: products, settings and reviews from Firebase Firestore,
 // falling back to these defaults when Firebase isn't set up yet.
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227l';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227m';
 
 export const FB_VERSION = '10.12.2';
 export const fbReady = () => !!FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
@@ -42,7 +42,7 @@ export const DEFAULTS = {
   folder: { cards: ['', '', ''] },
 };
 
-const CACHE_KEY = 'siyanaa-data-v1', HERO_KEY = 'siyanaa-hero-v1';
+const CACHE_KEY = 'siyanaa-data-v1';
 // the big landing photo: own photos (empty = standard), the point of each that stays in view, and how strong it shows
 export const HERO = { photo: '', at: [50, 50], phone: '', phoneAt: [50, 50], strength: 55 };
 
@@ -84,29 +84,73 @@ export function cachedData() {
   return normalise(DEFAULTS);
 }
 
-export async function firebase() {
-  const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}/`;
-  const [app, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-firestore.js')]);
-  const a = app.getApps().length ? app.getApp() : app.initializeApp(FIREBASE_CONFIG);
-  return { app: a, fs, db: fs.getFirestore(a) };
+/* The website only reads, so it asks Firestore over plain web requests: much smaller and quicker than the Firebase library (admin still uses that). */
+const DOCS = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/`;
+function plain(v) {
+  if ('mapValue' in v) return fields(v.mapValue.fields);
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(plain);
+  if ('integerValue' in v || 'doubleValue' in v) return Number(v.integerValue ?? v.doubleValue);
+  return Object.values(v)[0];
+}
+const fields = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, plain(v)]));
+const docId = d => d.name.split('/').pop();
+async function read(path) {
+  const r = await fetch(DOCS + path);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Firestore ' + r.status);
+  return r.json();
+}
+async function readAll(name) {
+  const out = []; let page = '';
+  do { const r = await read(`${name}?pageSize=100${page && '&pageToken=' + encodeURIComponent(page)}`) || {}; out.push(...(r.documents || [])); page = r.nextPageToken || ''; } while (page);
+  return out.map(d => ({ id: docId(d), ...fields(d.fields) }));
 }
 
-export async function loadData() {
+/* Everything in "site" except the photos themselves, in one small answer that index.html asked for at the very start:
+   settings, which places have a photo of their own, and when each photo was last changed. */
+const INFO_KEY = 'siyanaa-info-v1';
+const shapeInfo = raw => ({
+  settings: raw.docs.settings || {}, hero: raw.docs.hero ? { ...HERO, ...raw.docs.hero } : { ...HERO, own: false }, shop: { ...SHOP, ...raw.docs.shop }, pages: withPages(raw.docs.pages), ver: raw.ver,
+});
+export async function siteInfo() {
+  let raw;
+  try {
+    // no answer in 8 seconds: use what this device saw last time
+    const r = await Promise.race([window.siteInfo || Promise.reject(new Error('not asked')), new Promise((x, no) => setTimeout(() => no(new Error('slow')), 8000))]);
+    raw = { docs: {}, ver: {} };
+    (r.documents || []).forEach(d => { const id = docId(d); raw.ver[id] = d.updateTime; if (['settings', 'hero', 'shop', 'pages'].includes(id)) raw.docs[id] = fields(d.fields); });
+    try { ['siyanaa-hero-v1', 'siyanaa-shop-v1', 'siyanaa-pages-v1'].forEach(k => localStorage.removeItem(k)); localStorage.setItem(INFO_KEY, JSON.stringify(raw)); } catch (e) { /* ignore */ }
+  } catch (e) {
+    console.warn('Site info not loaded, using the last known one', e);
+    try { raw = JSON.parse(localStorage.getItem(INFO_KEY)); } catch (x) { /* ignore */ }
+  }
+  if (raw && raw.docs.settings) tidyPhotos(raw.ver);
+  return shapeInfo(raw || { docs: {}, ver: {} });
+}
+async function tidyPhotos(ver) {   // photos that were removed in admin do not stay on the device
+  try { const box = await caches.open('siyanaa-photos'); for (const k of await box.keys()) if (!ver[k.url.split('/own-photo/')[1].split('/')[0]]) await box.delete(k); } catch (e) { /* no storage */ }
+}
+
+/* one own photo. Kept on the device under the time it was changed: the same photo comes up at once next time, a changed one is fetched again. */
+export async function ownPhoto(doc, ver = '', field = 'photo') {
+  const base = new URL(`own-photo/${doc}/${field}?v=`, location.origin + '/').href, key = base + encodeURIComponent(ver);
+  let box = null;
+  try { box = await caches.open('siyanaa-photos'); const hit = ver && await box.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { /* no storage */ }
+  const d = await read(`site/${doc}?mask.fieldPaths=${field}`), src = safeImg(d && fields(d.fields)[field]);
+  if (!src.startsWith('data:')) return src;
+  const blob = await (await fetch(src)).blob();
+  try {
+    for (const k of await box.keys()) if (k.url.startsWith(base)) await box.delete(k);
+    if (ver) await box.put(key, new Response(blob, { headers: { 'Content-Type': blob.type } }));
+  } catch (e) { /* storage full */ }
+  return URL.createObjectURL(blob);
+}
+
+export async function loadData(info) {
   if (!fbReady()) return normalise(DEFAULTS);
   try {
-    const { fs, db } = await firebase();
-    const [pSnap, sSnap, rSnap, fSnap] = await Promise.all([
-      fs.getDocs(fs.collection(db, 'products')),
-      fs.getDoc(fs.doc(db, 'site', 'settings')),
-      fs.getDocs(fs.collection(db, 'reviews')),
-      fs.getDoc(fs.doc(db, 'site', 'folder')),
-    ]);
-    const raw = {
-      folder: fSnap.exists() ? fSnap.data() : {},
-      products: pSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      settings: sSnap.exists() ? sSnap.data() : {},
-      reviews: rSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-    };
+    const [products, reviews, folder] = await Promise.all([readAll('products'), readAll('reviews'), read('site/folder')]);
+    const raw = { products, reviews, folder: folder ? fields(folder.fields) : {}, settings: (await info).settings };
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(raw)); } catch (e) { /* quota */ }
     return normalise(raw);
   } catch (e) {
@@ -115,21 +159,8 @@ export async function loadData() {
   }
 }
 
-/* the landing photo is loaded on its own, so a big photo never holds up the prices */
-export function cachedHero() {
-  try { const c = JSON.parse(localStorage.getItem(HERO_KEY)); if (c) return { ...HERO, ...c }; } catch (e) { /* ignore */ }
-  return { ...HERO };
-}
-export async function loadHero() {
-  const { fs, db } = await firebase();
-  const d = await fs.getDoc(fs.doc(db, 'site', 'hero')), raw = d.exists() ? d.data() : {};
-  try { localStorage.setItem(HERO_KEY, JSON.stringify(raw)); } catch (e) { try { localStorage.removeItem(HERO_KEY); } catch (x) { /* ignore */ } }
-  return { ...HERO, ...raw };
-}
-
 /* the shop page: one small list (words, order, which photos are the shop's own).
    Every own photo is a document of its own, "shop-<id>", read only when somebody opens the page. */
-const SHOP_KEY = 'siyanaa-shop-v1';
 export const SHOP = {
   front: false, at: [50, 0], note: 'Look for the big wooden sign',
   items: [
@@ -138,36 +169,11 @@ export const SHOP = {
     { id: 'treacle', text: 'Coconut treacle', std: 'assets/shop-treacle.webp' },
   ],
 };
-export function cachedShop() {
-  try { const c = JSON.parse(localStorage.getItem(SHOP_KEY)); if (c) return { ...SHOP, ...c }; } catch (e) { /* ignore */ }
-  return { ...SHOP };
-}
-export async function loadShop() {
-  const { fs, db } = await firebase();
-  const d = await fs.getDoc(fs.doc(db, 'site', 'shop')), raw = d.exists() ? d.data() : {};
-  try { localStorage.setItem(SHOP_KEY, JSON.stringify(raw)); } catch (e) { /* ignore */ }
-  return { ...SHOP, ...raw };
-}
-export async function ownPhoto(name) {
-  const { fs, db } = await firebase();
-  const d = await fs.getDoc(fs.doc(db, 'site', name));
-  return d.exists() ? safeImg(d.data().photo) : '';
-}
 
 /* the photos behind the story and contact pages: settings in one small document, own photos in "page-story", "page-contact" and "page-contact-phone".
    spots = where the three plus signs sit on the story photo, x and y in %, one after the other */
-const PAGES_KEY = 'siyanaa-pages-v1';
 export const PAGES = {
   story: { own: false, notes: true, spots: [21, 52, 45, 62, 78, 72] },
   contact: { own: false, at: [50, 50], phone: false, phoneAt: [50, 50], strength: 55 },
 };
 export const withPages = raw => ({ story: { ...PAGES.story, ...(raw && raw.story) }, contact: { ...PAGES.contact, ...(raw && raw.contact) } });
-export function cachedPages() {
-  try { return withPages(JSON.parse(localStorage.getItem(PAGES_KEY))); } catch (e) { return withPages(); }
-}
-export async function loadPages() {
-  const { fs, db } = await firebase();
-  const d = await fs.getDoc(fs.doc(db, 'site', 'pages')), raw = d.exists() ? d.data() : {};
-  try { localStorage.setItem(PAGES_KEY, JSON.stringify(raw)); } catch (e) { /* ignore */ }
-  return withPages(raw);
-}

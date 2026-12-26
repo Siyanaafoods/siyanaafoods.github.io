@@ -1,6 +1,6 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227l';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP, PAGES, withPages } from './store.js?v=20261227l';
-import { cropPhoto, forgetPhoto } from './crop.js?v=20261227l';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227m';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP, PAGES, withPages } from './store.js?v=20261227m';
+import { cropPhoto, forgetPhoto } from './crop.js?v=20261227m';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -373,6 +373,7 @@ $('#saveBtn').addEventListener('click', async () => {
     settings.whatsapp = String(settings.whatsapp || '').replace(/\D/g, '');
     b.set(fs.doc(db, 'site', 'settings'), settings);
     b.set(fs.doc(db, 'site', 'folder'), { cards: folder.cards });
+    hero.own = !!safeImg(hero.photo); hero.ownPhone = !!safeImg(hero.phone);   // the website reads these first, without the photos
     b.set(fs.doc(db, 'site', 'hero'), hero);
     b.set(fs.doc(db, 'site', 'shop'), shop);
     b.set(fs.doc(db, 'site', 'pages'), pages);
