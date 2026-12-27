@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kIbyzpS0wR9Cn6vCCyXAsVrVgUweaSPANKW7+oXfunA=' 'sha256-pOh2LATRtOIibEdEndyOYKqTaCSZkfAMl/tJkfcn1hw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://firestore.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Siyanaa Foods | Milk toffees made with only milk and sugar</title>
 <meta name="description" content="Siyanaa Foods makes soft, handmade milk toffees in Kantale, Sri Lanka, using only fresh milk and sugar. Order on WhatsApp.">
 <meta name="theme-color" content="#efefef">
@@ -22,13 +23,13 @@ setTimeout(function(){if(!window.siteReady)document.querySelectorAll(".swap,.hol
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227r">
-<link rel="modulepreload" href="js/app.js?v=20261227r">
-<link rel="modulepreload" href="js/i18n.js?v=20261227r">
-<link rel="modulepreload" href="js/motion.js?v=20261227r">
-<link rel="modulepreload" href="js/store.js?v=20261227r">
-<link rel="modulepreload" href="js/packet.js?v=20261227r">
-<link rel="modulepreload" href="js/firebase-config.js?v=20261227r">
+<link rel="stylesheet" href="css/style.css?v=20261227s">
+<link rel="modulepreload" href="js/app.js?v=20261227s">
+<link rel="modulepreload" href="js/i18n.js?v=20261227s">
+<link rel="modulepreload" href="js/motion.js?v=20261227s">
+<link rel="modulepreload" href="js/store.js?v=20261227s">
+<link rel="modulepreload" href="js/packet.js?v=20261227s">
+<link rel="modulepreload" href="js/firebase-config.js?v=20261227s">
 </head>
 <body>
 <p class="announce" id="announce" hidden></p>
@@ -187,13 +188,13 @@ setTimeout(function(){if(!window.siteReady)document.querySelectorAll(".swap,.hol
         <p class="bulk" id="bulkNote" hidden></p>
       </div>
       <div class="prev"><div class="prev-h"><img loading="lazy" src="assets/favicon.png" alt=""><div><b>Siyanaa Foods</b><span id="prevNote"></span></div></div><div class="prev-b"><div id="preview"></div></div></div></div>
-      <div class="side"><form id="orderForm" novalidate>
+      <div class="side"><form id="orderForm" method="dialog" novalidate>
         <h3>Your details</h3>
-        <label class="fld"><span>Name</span><input name="name" autocomplete="name" required></label>
-        <label class="fld"><span>Phone number</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required></label>
+        <label class="fld"><span>Name</span><input name="name" autocomplete="name" maxlength="80" required></label>
+        <label class="fld"><span>Phone number</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" required></label>
         <fieldset class="seg"><legend class="seg-label">Delivery or pickup</legend><div class="seg-ctl"><input type="radio" name="method" id="mDel" value="Delivery" checked><label for="mDel">Delivery</label><input type="radio" name="method" id="mPick" value="Pickup"><label for="mPick">Pickup</label></div></fieldset>
-        <div id="addrBox"><label class="fld"><span>Address</span><input name="address" autocomplete="street-address"></label><label class="fld"><span>City</span><input name="city" autocomplete="address-level2"></label></div>
-        <label class="fld"><span>Notes (optional)</span><textarea name="notes" rows="2"></textarea></label>
+        <div id="addrBox"><label class="fld"><span>Address</span><input name="address" autocomplete="street-address" maxlength="200"></label><label class="fld"><span>City</span><input name="city" autocomplete="address-level2" maxlength="60"></label></div>
+        <label class="fld"><span>Notes (optional)</span><textarea name="notes" rows="2" maxlength="500"></textarea></label>
         <p class="err" id="formErr" role="alert"></p>
         <button class="btn wide" type="submit">Send order on WhatsApp</button>
         <p class="small">This opens WhatsApp with your order written out. Press send there to place it. <span id="deliveryNote"></span></p>
@@ -216,7 +217,7 @@ setTimeout(function(){if(!window.siteReady)document.querySelectorAll(".swap,.hol
 <section class="tab" id="tab-faq" hidden>
   <div class="wrap top"><h1>Good to <em>know</em></h1><p class="lead">Ordering, ingredients and keeping your toffees fresh.</p></div>
   <div class="wrap askw">
-    <aside class="askc"><div class="askp" aria-hidden="true"><div class="cow2" data-cow><img loading="lazy" src="assets/cow.webp" alt=""></div></div><h3>Ask us anything</h3><p>Type your question and we'll answer on WhatsApp.</p><form id="askForm"><label class="fld"><span>Your question</span><textarea name="q" rows="3" required placeholder="Can I order for a wedding?"></textarea></label><button class="btn wide" type="submit">Ask on WhatsApp</button></form></aside>
+    <aside class="askc"><div class="askp" aria-hidden="true"><div class="cow2" data-cow><img loading="lazy" src="assets/cow.webp" alt=""></div></div><h3>Ask us anything</h3><p>Type your question and we'll answer on WhatsApp.</p><form id="askForm" method="dialog"><label class="fld"><span>Your question</span><textarea name="q" rows="3" maxlength="600" required placeholder="Can I order for a wedding?"></textarea></label><button class="btn wide" type="submit">Ask on WhatsApp</button></form></aside>
     <div id="faqList"></div>
   </div>
   <div class="wrap block"><div class="head"><h2>Keep them <em>fresh</em></h2></div><ul class="keep"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M12 6.500L9.500 4.500M12 6.500l2.500-2M12 17.500l-2.500 2M12 17.500l2.500 2"/></svg><div><b>Keep it cool</b><span>A cool, dry place is best.</span></div></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12v11a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 6 19zM5 4.500h14V8H5zM9.500 13h5"/></svg><div><b>Close the packet</b><span>Seal it again after you open it.</span></div></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.500"/><path d="M12 4v1.500M12 18.500V20M4 12h1.500M18.500 12H20M4.500 4.500l15 15"/></svg><div><b>Out of the sun</b><span>Sunlight makes toffees soft.</span></div></li></ul></div>
@@ -257,6 +258,6 @@ setTimeout(function(){if(!window.siteReady)document.querySelectorAll(".swap,.hol
   <div class="ft-b"><span>© <span id="yr"></span> Siyanaa Foods</span><span>Made in Kantale, Sri Lanka</span></div>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="js/app.js?v=20261227r"></script>
+<script type="module" src="js/app.js?v=20261227s"></script>
 </body>
 </html>

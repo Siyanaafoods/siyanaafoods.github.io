@@ -5,7 +5,7 @@ Static site, no build step. Upload everything in this folder to the repository r
 - Cloudflare (Workers & Pages › `siyanaafoods`): https://siyanaafoods.siyanaamilktoffees.workers.dev. The own domain gets connected here.
 - GitHub Pages: https://siyanaafoods.github.io (the old address).
 
-`wrangler.jsonc`, `.assetsignore` and `_headers` are for Cloudflare: project name and folder, files that must not be published, and how long browsers keep files.
+`wrangler.jsonc`, `.assetsignore` and `_headers` are for Cloudflare: project name and folder, files that must not be published, and the security rules and keeping times sent with every file.
 
 When the own domain is connected, change the address in `og:url` and `og:image` in `index.html` and send visitors of the old address to the new one.
 
@@ -29,6 +29,11 @@ Until `js/firebase-config.js` is filled in, the site shows the default product (
 7. Open `admin.html`, sign in, press **Save** once to publish the default product.
 
 The Firebase web config is not a secret; the Firestore rules are what stop other people editing. Product photos uploaded in admin are shrunk and stored in Firestore (no paid Storage plan needed).
+
+## Security
+- Only the owner's login can change anything (`firestore.rules`). New sign-ups are switched off in Firebase.
+- Each page lists the scripts, photos and services it may use (the `Content-Security-Policy` line). After changing an inline `<script>` in `index.html`, run `python csp.py`, or the browser will block it. A new outside service (analytics, chat, maps) must be added to `csp.py` first.
+- `admin.html` signs out by itself after 12 hours without use and does not open inside other pages.
 
 ## Preview locally
 The site uses JavaScript modules, so open it through a local server, not by double-clicking:
