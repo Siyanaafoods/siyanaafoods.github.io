@@ -1,0 +1,9 @@
+{
+	// Cloudflare hosting: serves this folder as it is, there is no build step.
+	// "name" must be the same as the project name in the Cloudflare dashboard.
+	"name": "siyanaafoods",
+	"compatibility_date": "2026-12-25",
+	"assets": {
+		"directory": "./"
+	}
+}
