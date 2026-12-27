@@ -30,7 +30,7 @@ h3{font-weight:500;font-size:32px;line-height:1.1;letter-spacing:-.04em;text-wra
 .nav .btn{min-height:42px;padding:0 20px;font-size:15px}
 .count{min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--ink);color:#fff;font-size:13px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
 
-.tab{animation:show .45s ease both}@keyframes show{from{opacity:0;transform:translateY(10px)}}
+.tab{animation:show .45s ease backwards}@keyframes show{from{opacity:0;transform:translateY(10px)}}
 
 /* home */
 .hero{text-align:center;padding:76px 0 0}
@@ -274,7 +274,8 @@ button.cow{display:block;cursor:pointer;transform:none;margin-left:-215px;animat
 @media(min-width:1041px){.hero{padding-top:58px}.hero .two{display:none}}
 
 
-#tab-home,#tab-order{overflow-x:clip}.hero>*:not(.net):not(.stage){z-index:1}.hero>.stage{z-index:0}
+/* no overflow:clip or hidden around the pinned cards: iPhones then move them one frame late and they shake */
+.hero>*:not(.net):not(.stage){z-index:1}.hero>.stage{z-index:0}
 
 
 @media(max-width:860px){.stage{height:450px;margin-top:26px}.stage .pkt{width:260px;margin-left:-130px}.stage .t1{width:64px;left:2%;top:210px}.stage .t2{width:76px;right:1%;top:60px}}
