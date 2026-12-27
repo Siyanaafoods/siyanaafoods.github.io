@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227q';
-import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227q';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, siteInfo, ownPhoto } from './store.js?v=20261227q';
+import { STRINGS } from './i18n.js?v=20261227r';
+import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227r';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, siteInfo, ownPhoto } from './store.js?v=20261227r';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -24,9 +24,9 @@ let current = null;
 const phone = matchMedia('(max-width:860px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 let leaving = [];
 /* phones: the old page fades out, and only then the new page fades in */
-function showTab(name, { scroll = true, instant = false } = {}) {
+function showTab(name, { scroll = true, instant = false, toCart = false } = {}) {
   if (!TITLES[name]) name = 'home';
-  if (name === current) { if (scroll) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
+  if (name === current) { if (toCart) return showCart(); if (scroll) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
   const soft = !instant && current && phone.matches && !calm.matches;
   current = name;
   leaving.forEach(clearTimeout); leaving = [];
@@ -40,18 +40,26 @@ function showTab(name, { scroll = true, instant = false } = {}) {
     tabChanged(name);
     if (name === 'shop') openShop();
     if (name === 'story' || name === 'contact') openPage(name);
+    if (toCart) requestAnimationFrame(() => requestAnimationFrame(showCart));
   };
   if (!soft) { document.body.classList.remove('away'); swap(); return; }
   document.body.classList.add('away');
   leaving.push(setTimeout(() => { swap(); requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('away'))); }, 190));
 }
-function go(name, instant = false) {
+/* Order now with packets already in the cart: slide down to the cart card, just under the top bar.
+   offsetTop, not the drawn position, because the page may still be moving in */
+function showCart() {
+  let y = 0;
+  for (let e = $('#cart'); e; e = e.offsetParent) y += e.offsetTop;
+  scrollTo({ top: Math.max(0, y - $('.nav').getBoundingClientRect().bottom - 14), behavior: calm.matches ? 'auto' : 'smooth' });
+}
+function go(name, instant = false, toCart = false) {
   if (location.hash !== '#' + name) history.pushState(null, '', '#' + name);
-  showTab(name, { instant });
+  showTab(name, { instant, toCart });
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-tab-link]');
-  if (a) { e.preventDefault(); go(a.dataset.tabLink); }
+  if (a) { e.preventDefault(); go(a.dataset.tabLink, false, a.matches('.nav .btn, .dock-o') && totals().qty > 0); }
 });
 addEventListener('popstate', () => showTab(location.hash.slice(1) || 'home', { instant: true }));
 
