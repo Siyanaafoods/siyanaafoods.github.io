@@ -1,6 +1,13 @@
 # Siyanaa Foods website
 
-Static site for GitHub Pages. Upload everything in this folder to the repository root and turn on Pages (Settings › Pages › Deploy from branch › `main` / root).
+Static site, no build step. Upload everything in this folder to the repository root; two places publish it by themselves after every upload to `main`:
+
+- Cloudflare (Workers & Pages › `siyanaafoods`): https://siyanaafoods.siyanaamilktoffees.workers.dev. The own domain gets connected here.
+- GitHub Pages: https://siyanaafoods.github.io (the old address).
+
+`wrangler.jsonc`, `.assetsignore` and `_headers` are for Cloudflare: project name and folder, files that must not be published, and how long browsers keep files.
+
+When the own domain is connected, change the address in `og:url` and `og:image` in `index.html` and send visitors of the old address to the new one.
 
 | Page | What it is |
 |---|---|
