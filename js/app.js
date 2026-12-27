@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227r';
-import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227r';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, siteInfo, ownPhoto } from './store.js?v=20261227r';
+import { STRINGS } from './i18n.js?v=20261227s';
+import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227s';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, siteInfo, ownPhoto } from './store.js?v=20261227s';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -11,7 +11,8 @@ const store = {
 };
 
 let data = fbReady() ? cachedData() : { settings: { ...DEFAULTS.settings }, products: DEFAULTS.products.slice(), reviews: [], folder: { ...DEFAULTS.folder } };
-let cart = store.get('sf-cart', {}) || {};
+// the saved cart, only whole numbers of packets (a broken or changed one must not reach the order)
+let cart = Object.fromEntries(Object.entries(store.get('sf-cart', {}) || {}).filter(([, q]) => Number.isInteger(q) && q > 0 && q < 1000));
 
 const t = k => STRINGS[k] ?? k;
 const money = n => `${data.settings.currency || 'Rs'} ${Math.round(n).toLocaleString('en-LK')}`;
@@ -416,7 +417,7 @@ function renderAll() { renderProducts(); renderCart(); renderHome(); renderPile(
 /* ---------------- order form -> WhatsApp ---------------- */
 const form = $('#orderForm');
 const saved = store.get('sf-details', {}) || {};
-['name', 'phone', 'address', 'city'].forEach(k => { if (saved[k]) form.elements[k].value = saved[k]; });
+['name', 'phone', 'address', 'city'].forEach(k => { if (typeof saved[k] === 'string') form.elements[k].value = saved[k]; });
 const syncMethod = () => { $('#addrBox').hidden = form.elements.method.value === 'Pickup'; feeNote(); };
 form.addEventListener('change', syncMethod); syncMethod();
 form.addEventListener('input', e => { const f = e.target.closest('.fld.bad'); if (f) f.classList.remove('bad'); });
@@ -425,7 +426,7 @@ form.addEventListener('input', e => { const f = e.target.closest('.fld.bad'); if
 const newId = () => { const d = new Date(), two = n => String(n).padStart(2, '0'); return `SF-${two(d.getFullYear() % 100)}${two(d.getMonth() + 1)}${two(d.getDate())}-${Math.floor(1000 + Math.random() * 9000)}`; };
 let orderId = newId();
 function message(T) {
-  const val = k => form.elements[k].value.trim(), pickup = form.elements.method.value === 'Pickup';
+  const val = k => form.elements[k].value.replace(/\s+/g, ' ').trim(), pickup = form.elements.method.value === 'Pickup';
   const L = ['*New order · Siyanaa Foods*', `Order: ${orderId}`, ''];
   T.lines.forEach(({ p, q, u }) => L.push(`• ${p.name_en}${p.size_en ? ` (${p.size_en})` : ''} × ${q} = ${money(u * q)}`));
   L.push('');
@@ -474,6 +475,11 @@ form.addEventListener('submit', e => {
     err.textContent = pickup ? 'Please fill in your name and phone number.' : t('form.err');
     missing.forEach(k => f[k].closest('.fld').classList.add('bad'));
     f[missing[0]].focus();
+    return;
+  }
+  if (val('phone').replace(/\D/g, '').length < 9) {
+    err.textContent = 'Please check your phone number.';
+    f.phone.closest('.fld').classList.add('bad'); f.phone.focus();
     return;
   }
   err.textContent = '';

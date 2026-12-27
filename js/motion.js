@@ -1,5 +1,5 @@
 // Movement for the site. Everything here is decoration: ordering works without it.
-import { makePacket } from './packet.js?v=20261227r';
+import { makePacket } from './packet.js?v=20261227s';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

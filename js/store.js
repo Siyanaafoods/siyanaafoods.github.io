@@ -1,6 +1,6 @@
 // Data layer: products, settings and reviews from Firebase Firestore,
 // falling back to these defaults when Firebase isn't set up yet.
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227r';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227s';
 
 export const FB_VERSION = '10.12.2';
 export const fbReady = () => !!FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
@@ -49,7 +49,6 @@ export const HERO = { photo: '', at: [50, 50], phone: '', phoneAt: [50, 50], str
 export function safeImg(src) {
   if (typeof src !== 'string') return '';
   if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(src)) return src;
-  if (/^https:\/\//i.test(src)) return src;
   if (/^assets\/[\w./-]+$/.test(src)) return src;
   return '';
 }
@@ -70,6 +69,7 @@ export function discountLabel(p, cur = 'Rs') {
 
 function normalise(d) {
   const settings = { ...DEFAULTS.settings, ...(d.settings || {}) };
+  settings.bulkPercent = Math.max(0, Math.min(90, Number(settings.bulkPercent) || 0));   // a slip in admin must never give a total below zero
   const products = (d.products && d.products.length ? d.products : DEFAULTS.products)
     .map(p => ({ ...DEFAULTS.products[0], packet3d: false, ...p }))
     .filter(p => p.visible !== false)

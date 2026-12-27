@@ -1,6 +1,6 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227r';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP, PAGES, withPages } from './store.js?v=20261227r';
-import { cropPhoto, forgetPhoto } from './crop.js?v=20261227r';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227s';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP, PAGES, withPages } from './store.js?v=20261227s';
+import { cropPhoto, forgetPhoto } from './crop.js?v=20261227s';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -18,10 +18,19 @@ function setDirty(v = true) {
 }
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+// never work inside somebody else's page, and never over a plain http link
+if (window.top !== window.self) { document.body.textContent = 'Open this page in its own tab.'; throw new Error('framed'); }
+if (location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(location.hostname)) location.replace('https:' + location.href.slice(5));
+
+/* signed out by itself after 12 hours without use, so a phone or computer left signed in does not stay open */
+const SEEN = 'sf-admin-seen', IDLE = 12 * 3600e3;
+const seen = () => { try { localStorage.setItem(SEEN, Date.now()); } catch (e) { /* private mode */ } };
+const idle = () => { try { return Date.now() - Number(localStorage.getItem(SEEN) || 0) > IDLE; } catch (e) { return false; } };
+
 if (!fbReady()) {
   $('#setup').hidden = false;
 } else {
-  boot();
+  boot().catch(e => { console.error(e); $('.adm > .muted').textContent = 'This page could not load. Check your internet connection and refresh.'; });
 }
 
 async function boot() {
@@ -30,20 +39,24 @@ async function boot() {
   const app = appMod.initializeApp(FIREBASE_CONFIG);
   fs = fsMod; db = fs.getFirestore(app); authMod = aMod; auth = aMod.getAuth(app);
   aMod.onAuthStateChanged(auth, user => {
+    if (user && idle()) { aMod.signOut(auth); return; }
     $('#login').hidden = !!user;
     $('#editor').hidden = !user;
     $('#logout').hidden = !user;
     $('#who').textContent = user ? user.email : '';
     if (user) load();
   });
+  ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { if (auth.currentUser && !idle()) seen(); }));
+  setInterval(() => { if (auth.currentUser && idle() && !dirty) aMod.signOut(auth); }, 60000);
 }
 
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target.elements, err = $('#loginErr');
   err.hidden = true;
-  try { await authMod.signInWithEmailAndPassword(auth, f.email.value.trim(), f.password.value); }
-  catch (x) { err.hidden = false; err.textContent = 'Sign in failed. Check the email and password.'; }
+  seen();
+  try { await authMod.signInWithEmailAndPassword(auth, f.email.value.trim(), f.password.value); f.password.value = ''; }
+  catch (x) { err.hidden = false; err.textContent = x.code === 'auth/too-many-requests' ? 'Too many tries. Wait a few minutes and try again.' : x.code === 'auth/network-request-failed' ? 'No internet connection. Try again.' : 'Sign in failed. Check the email and password.'; }
 });
 $('#logout').addEventListener('click', () => authMod.signOut(auth));
 
