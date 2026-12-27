@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227o';
-import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227o';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, siteInfo, ownPhoto } from './store.js?v=20261227o';
+import { STRINGS } from './i18n.js?v=20261227p';
+import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227p';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, siteInfo, ownPhoto } from './store.js?v=20261227p';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -23,16 +23,14 @@ const TITLES = { home: 'Milk toffees made with only milk and sugar', story: 'Our
 let current = null;
 const phone = matchMedia('(max-width:860px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 let leaving = [];
-/* phones: the mark slides to the tapped row, the menu closes, the old page fades out, and only then the new page fades in.
-   Swapping the page behind an open menu made the menu flash. */
+/* phones: the old page fades out, and only then the new page fades in */
 function showTab(name, { scroll = true, instant = false } = {}) {
   if (!TITLES[name]) name = 'home';
-  if (name === current) { closeMenu(); if (scroll) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
+  if (name === current) { if (scroll) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
   const soft = !instant && current && phone.matches && !calm.matches;
-  const open = $('#nav').classList.contains('open');
   current = name;
   leaving.forEach(clearTimeout); leaving = [];
-  $$('#menu a').forEach(a => { if (a.dataset.tabLink === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  $$('#menu a, #dock a').forEach(a => { if (a.dataset.tabLink === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   markMenu();
   const swap = () => {
     $$('.tab').forEach(s => { s.hidden = s.id !== `tab-${name}`; });
@@ -43,10 +41,9 @@ function showTab(name, { scroll = true, instant = false } = {}) {
     if (name === 'shop') openShop();
     if (name === 'story' || name === 'contact') openPage(name);
   };
-  if (!soft) { closeMenu(); document.body.classList.remove('away'); swap(); return; }
-  const hold = open ? 190 : 0, gone = open ? 240 : 190;
-  leaving.push(setTimeout(() => { closeMenu(); document.body.classList.add('away'); }, hold));
-  leaving.push(setTimeout(() => { swap(); requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('away'))); }, hold + gone));
+  if (!soft) { document.body.classList.remove('away'); swap(); return; }
+  document.body.classList.add('away');
+  leaving.push(setTimeout(() => { swap(); requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('away'))); }, 190));
 }
 function go(name, instant = false) {
   if (location.hash !== '#' + name) history.pushState(null, '', '#' + name);
@@ -55,14 +52,8 @@ function go(name, instant = false) {
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-tab-link]');
   if (a) { e.preventDefault(); go(a.dataset.tabLink); }
-  else if (!e.target.closest('#nav')) closeMenu();
 });
 addEventListener('popstate', () => showTab(location.hash.slice(1) || 'home', { instant: true }));
-
-/* phone menu */
-function closeMenu() { $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false'); }
-$('#burger').addEventListener('click', () => $('#burger').setAttribute('aria-expanded', String($('#nav').classList.toggle('open'))));
-addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
 /* big sentences: words turn dark as you scroll past them */
 $$('.say').forEach(say => [...say.childNodes].forEach(n => {
