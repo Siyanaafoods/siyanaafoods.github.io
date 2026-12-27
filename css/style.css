@@ -478,3 +478,7 @@ a.hb:active{scale:.95}@media(hover:hover){a.hb:hover{scale:1.04}}
 /* a photo stays hidden until it is known to be the one in use */
 .only-p{transition:opacity .5s}.only-p.hold{opacity:0}#tab-order .pd-s .pkt,#tab-order .sw img{transition:opacity .4s}#tab-order.hold .pd-s .pkt,#tab-order.hold .sw img{opacity:0}
 .field-i.swap,.hi.swap .hi-f,.bgp.swap .bgp-i>img,.shop-p.wait img,.only-p.hold,#tab-order.hold .pd-s .pkt,#tab-order.hold .sw img{transition:none}
+/* price inside a button, and the note that delivery is extra */
+.bp{border-left:1px solid #ffffff4d;margin-left:6px;padding-left:14px;font-variant-numeric:tabular-nums}
+.fee{color:var(--ink2);font-size:14px;line-height:1.45;letter-spacing:-.01em;text-wrap:balance}.pd-r .fee{max-width:310px;margin-top:14px}#cartFee{margin-top:4px}
+@media(max-width:860px){.pd-r .fee{max-width:none;text-align:center;padding-inline:10px}}
