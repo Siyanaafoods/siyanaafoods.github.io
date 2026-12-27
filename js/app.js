@@ -1,6 +1,6 @@
-import { STRINGS } from './i18n.js?v=20261227m';
-import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227m';
-import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, siteInfo, ownPhoto } from './store.js?v=20261227m';
+import { STRINGS } from './i18n.js?v=20261227o';
+import { tabChanged, markMenu, onScroll, tick, flyToCart, watchNew, stagePacket, packetView, packetHop, VIEWS } from './motion.js?v=20261227o';
+import { loadData, cachedData, fbReady, DEFAULTS, unitPrice, discountLabel, safeImg, siteInfo, ownPhoto } from './store.js?v=20261227o';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -106,6 +106,8 @@ function stepper(p) {
 let chosen = '', want = 1, view = 0, info = 0;
 const pick = () => data.products.find(p => p.id === chosen) || data.products[0];
 const isPacket = p => productImg(p) === 'assets/milk-toffee-packet.webp';
+// a button with its price: what it does, a thin line, how much
+const priced = (b, text, price) => b.replaceChildren(...(text ? [text + ' ', el('span', 'bp', price)] : [t('out')]));
 function renderProducts() {
   const p = pick(); $('#pd').hidden = !p; if (!p) return;
   if (p.id !== chosen) { chosen = p.id; want = 1; info = 0; showView(0); }
@@ -124,7 +126,7 @@ function renderProducts() {
     return b;
   }));
   tick($('#pdQty'), String(want)); $('#pdMinus').disabled = want < 2 || !ok; $('#pdPlus').disabled = !ok;
-  $('#pdAdd').textContent = ok ? `Add to cart, ${money(unitPrice(p) * want)}` : t('out'); $('#pdAdd').disabled = $('#pdFab').disabled = !ok;
+  priced($('#pdAdd'), ok && 'Add to cart', money(unitPrice(p) * want)); $('#pdFee').hidden = !ok; $('#pdAdd').disabled = $('#pdFab').disabled = !ok;
   const s = data.settings, bn = $('#bulkNote'), on = s.bulkMinQty > 0 && s.bulkPercent > 0;
   bn.hidden = !on;
   if (on) bn.textContent = t('bulk.note').replace('{n}', s.bulkMinQty).replace('{p}', s.bulkPercent);
@@ -181,6 +183,7 @@ function totals() {
   const bulk = s.bulkMinQty > 0 && s.bulkPercent > 0 && qty >= s.bulkMinQty ? Math.round((sub - disc) * s.bulkPercent / 100) : 0;
   return { lines, sub, disc, bulk, qty, total: sub - disc - bulk };
 }
+const feeNote = () => { $('#cartFee').hidden = $('#sums').hidden || $('#mPick').checked; };
 function renderCart() {
   const T = totals(), box = $('#cartLines'), had = $$('.line', box).map(x => x.dataset.id); box.textContent = '';
   T.lines.forEach(({ p, q, u }) => {
@@ -189,8 +192,8 @@ function renderCart() {
     r.dataset.id = p.id; r.append(im, mid, el('span', 'amt', money(u * q))); box.append(r);
   });
   $('#cartEmpty').hidden = T.lines.length > 0;
-  $('#pdGo').hidden = !T.qty; $('#pdGo').textContent = `Finish your order, ${packets(T.qty)}`;
-  $('#sums').hidden = !T.lines.length;
+  $('#pdGo').hidden = !T.qty; $('#pdGo').textContent = `Finish your order (${packets(T.qty)})`;
+  $('#sums').hidden = !T.lines.length; feeNote();
   $('#rowSub').hidden = !T.disc && !T.bulk;
   $('#sumSub').textContent = money(T.sub);
   $('#rowDisc').hidden = !T.disc; $('#sumDisc').textContent = '−' + money(T.disc);
@@ -212,7 +215,7 @@ function renderHome() {
   fan(p); tick($('#hQty'), String(hq)); $('#hMinus').disabled = hq === 1;
   $$('[data-h=packets]').forEach(e => tick(e, packets(hq)));
   $$('[data-h=total]').forEach(e => tick(e, total));
-  $('#hAdd').textContent = inStock(p) ? `Order ${packets(hq)}, ${total}` : t('out');
+  priced($('#hAdd'), inStock(p) && `Order ${packets(hq)}`, total);
   $('#hAdd').disabled = !inStock(p);
   $('#fPrice').textContent = $('#bPrice').textContent = money(unitPrice(p));
   const list = $('#ftProducts'); list.textContent = '';
@@ -415,7 +418,7 @@ function renderAll() { renderProducts(); renderCart(); renderHome(); renderPile(
 const form = $('#orderForm');
 const saved = store.get('sf-details', {}) || {};
 ['name', 'phone', 'address', 'city'].forEach(k => { if (saved[k]) form.elements[k].value = saved[k]; });
-const syncMethod = () => { $('#addrBox').hidden = form.elements.method.value === 'Pickup'; };
+const syncMethod = () => { $('#addrBox').hidden = form.elements.method.value === 'Pickup'; feeNote(); };
 form.addEventListener('change', syncMethod); syncMethod();
 form.addEventListener('input', e => { const f = e.target.closest('.fld.bad'); if (f) f.classList.remove('bad'); });
 

@@ -1,6 +1,6 @@
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227m';
-import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP, PAGES, withPages } from './store.js?v=20261227m';
-import { cropPhoto, forgetPhoto } from './crop.js?v=20261227m';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227o';
+import { FB_VERSION, fbReady, DEFAULTS, unitPrice, safeImg, HERO, SHOP, PAGES, withPages } from './store.js?v=20261227o';
+import { cropPhoto, forgetPhoto } from './crop.js?v=20261227o';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
